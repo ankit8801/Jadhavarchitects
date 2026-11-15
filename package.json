@@ -11,8 +11,8 @@
     "preview": "vite preview",
     "api:dev": "brick dev server/app.ts --port 4000",
     "api:start": "bun server/main.ts",
-    "db:generate": "brick db generate server/app.ts",
-    "db:migrate": "brick db migrate server/app.ts",
+    "db:generate": "bun scripts/db-migrate.ts generate",
+    "db:migrate": "bun scripts/db-migrate.ts migrate",
     "api:client": "brick gen client server/app.ts --output src/lib/contract.ts"
   },
   "dependencies": {

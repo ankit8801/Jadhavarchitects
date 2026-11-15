@@ -4,10 +4,11 @@ import { projects as fallbackProjects } from "../src/data/projects";
 
 async function runImport() {
   console.log("=== JADHAV ARCHITECTS POSTGRESQL SEED / IMPORT SCRIPT ===");
+  console.log("Target: Neon PostgreSQL Development Database (neondb)");
   const db = database.getDb();
 
   // 1. Seed / Import Settings
-  console.log("\n[1/2] Seeding Global Settings...");
+  console.log("\n[1/3] Seeding Global Settings...");
   try {
     const globalSettings = {
       aboutPortrait: "https://i.ibb.co/j94xwBvg/blob.jpg",
@@ -36,7 +37,7 @@ async function runImport() {
   }
 
   // 2. Seed / Import Curated Projects
-  console.log("\n[2/2] Importing Projects...");
+  console.log("\n[2/3] Importing Projects...");
   for (const item of fallbackProjects) {
     try {
       const projectRow = {
@@ -87,7 +88,54 @@ async function runImport() {
     }
   }
 
-  console.log("\n=== IMPORT COMPLETED ===");
+  // 3. Seed Synthetic Inquiries for Development Testing (Preserving Inquiry Pipeline)
+  console.log("\n[3/3] Seeding Synthetic Inquiries for Development Testing...");
+  const syntheticInquiries = [
+    {
+      id: "inq_dev_test_001",
+      name: "Studio Design Inquiry",
+      email: "synthetic.client1@example.com",
+      project: "Residential Sanctuary Design",
+      message: "Exploring architectural concepts for a 500 sqm hillside residence with sustainable basalt and timber.",
+      status: "Pending",
+    },
+    {
+      id: "inq_dev_test_002",
+      name: "Civic Pavilion Partner",
+      email: "synthetic.client2@example.com",
+      project: "Bespoke Cultural Pavilion",
+      message: "Inquiry regarding architectural design and spatial planning collaboration for a municipal museum wing.",
+      status: "In Progress",
+    },
+    {
+      id: "inq_dev_test_003",
+      name: "Gallery Director Demo",
+      email: "synthetic.client3@example.com",
+      project: "Exhibition Space Renovation",
+      message: "Discussion regarding light wells and monolithic concrete casting for a private modern art gallery.",
+      status: "Completed",
+    },
+  ];
+
+  for (const inq of syntheticInquiries) {
+    try {
+      await db
+        .insert(schema.contacts)
+        .values(inq)
+        .onConflictDoUpdate({
+          target: schema.contacts.id,
+          set: {
+            status: inq.status,
+            updatedAt: new Date(),
+          },
+        });
+      console.log(`✓ Synthetic inquiry seeded: ${inq.id} (status: ${inq.status})`);
+    } catch (err: any) {
+      console.error(`Failed to seed synthetic inquiry ${inq.id}:`, err?.message || err);
+    }
+  }
+
+  console.log("\n=== POSTGRESQL SEED / IMPORT COMPLETED SUCCESSFULLY ===");
   process.exit(0);
 }
 
