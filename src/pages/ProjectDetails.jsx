@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { getProjectById } from '../firebase/services/projectService'
+import { getProjectById } from '../services/projectService'
 import InteractiveBentoGallery from '../components/blocks/interactive-bento-gallery'
+import Model3DViewer from '../components/Model3DViewer'
 
 const GALLERY_SPANS = [
   "md:col-span-1 md:row-span-3 sm:col-span-1 sm:row-span-2",
@@ -15,7 +16,7 @@ const GALLERY_SPANS = [
 ];
 
 export default function ProjectDetails() {
-  const { id } = useParams()
+  const { id } = useParams({ strict: false })
   const customEase = [0.16, 1, 0.3, 1]
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -194,8 +195,19 @@ export default function ProjectDetails() {
         </div>
       </section>
 
-      {/* 3D Model Section */}
-      {project.splineUrl && project.splineUrl.includes('prod.spline.design') ? (
+      {/* 3D Model Section: Native GLB Model with Google <model-viewer> or Legacy Spline Fallback */}
+      {project.modelUrl ? (
+        <section className="py-24 px-6 md:px-16 bg-section-tone">
+          <div className="max-w-7xl mx-auto">
+            <Model3DViewer
+              modelUrl={project.modelUrl}
+              posterUrl={project.modelPosterUrl || project.mainImage || (project.images?.[0]?.url || project.images?.[0])}
+              alt={`3D Spatial Model for ${project.title}`}
+              className="w-full aspect-video md:aspect-[21/9]"
+            />
+          </div>
+        </section>
+      ) : project.splineUrl && project.splineUrl.includes('prod.spline.design') ? (
         <section className="py-24 px-6 md:px-16 bg-section-tone">
           <div className="max-w-7xl mx-auto">
             <div className="relative w-full aspect-video md:aspect-[21/9] bg-surface-lowest rounded-xl overflow-hidden group border border-white/5">

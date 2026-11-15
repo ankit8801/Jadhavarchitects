@@ -19,6 +19,7 @@
     "@better-auth/drizzle-adapter": "^1.7.25",
     "@brickkit/core": "0.15.0",
     "@brickkit/crud": "0.15.0",
+    "@google/model-viewer": "^4.4.0",
     "@tanstack/react-router": "^1.170.46",
     "better-auth": "^1.7.25",
     "dotenv": "^17.4.0",
