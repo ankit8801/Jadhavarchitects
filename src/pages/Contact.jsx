@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { submitContactForm } from '../firebase/services/contactService'
+import { submitContactForm } from '../services/contactService'
 import Dropdown from '../components/ui/dropdown-01'
 
 const projectOptions = [
