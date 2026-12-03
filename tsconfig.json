@@ -15,6 +15,7 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    "types": ["vite/client", "@brickkit/cli/vite/client", "node", "bun"],
 
     /* Strictness */
     "strict": true,
@@ -29,5 +30,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "server", "scripts", "vite.config.js"]
+  "include": ["src", "server", "scripts", "vite.config.ts", "drizzle.config.ts"]
 }
