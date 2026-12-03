@@ -10,6 +10,17 @@ const ASPECT_RATIOS = [
   { label: 'Widescreen (16:9)', value: 16 / 9 },
 ];
 
+/**
+ * @param {{
+ *   isOpen: boolean,
+ *   image: string | null,
+ *   onCancel: () => void,
+ *   onCropComplete: (blob: Blob | null) => void | Promise<void>,
+ *   queueProgress?: { current: number, total: number, fileName?: string },
+ *   onSkip?: () => void,
+ *   onCancelQueue?: () => void,
+ * }} props
+ */
 export default function ImageCropModal({ 
   isOpen, 
   image, 

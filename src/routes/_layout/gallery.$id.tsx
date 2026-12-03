@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { createFileRoute, useParams, Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { getProjectById } from '@/services/projectService'
+import { getProjectById, type ProjectData } from '@/services/projectService'
 import InteractiveBentoGallery from '@/components/blocks/interactive-bento-gallery'
 import Model3DViewer from '@/components/Model3DViewer'
 
@@ -15,10 +15,13 @@ const GALLERY_SPANS = [
   "md:col-span-2 md:row-span-2 sm:col-span-1 sm:row-span-2",
 ];
 
+// `image` is always filled in below, so it is a plain string here.
+type ProjectDetail = ProjectData & { image: string }
+
 function ProjectDetails() {
-  const { id } = useParams({ strict: false })
-  const customEase = [0.16, 1, 0.3, 1]
-  const [project, setProject] = useState(null)
+  const { id } = useParams({ from: '/_layout/gallery/$id' })
+  const customEase = [0.16, 1, 0.3, 1] as const
+  const [project, setProject] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

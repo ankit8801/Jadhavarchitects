@@ -32,7 +32,10 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export async function fetchProjects(): Promise<ProjectData[]> {
+// Rows from the API and the bundled fallback always carry an id.
+export type ProjectRecord = ProjectData & { id: string };
+
+export async function fetchProjects(): Promise<ProjectRecord[]> {
   try {
     const res = await api.cms.projects.list({
       orderBy: [{ field: "createdAt", direction: "desc" }],

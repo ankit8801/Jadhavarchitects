@@ -9,7 +9,7 @@ import React, { useState, useEffect } from 'react'
 const DEFAULT_HERO = "https://lh3.googleusercontent.com/aida-public/AB6AXuDar4SRBvcnU0_eViIb5fyO6-f6Zg02ySzjPtWTMwm8iYT0H9OjezC7W7-tjQCRve3hTgB6-XpE_4xTAZx4K8djySAxk3G_I2ix6WIMR4c6xnP6bF2NDOtiisni9DCp8PyZsIwCIvNlcg95p7mcSX1XhdeRETG7NrwBx_en3kVoK7FHbmV9qyFSDYBRFRkVUJbVw8K2EMkUp8P6tfogfU3vTyQPAh1udNBEljnTmRqNRbT8uxw2LFelO0HSQcOXa6ITNvRSabgf7l9l";
 
 function Home() {
-  const customEase = [0.16, 1, 0.3, 1]
+  const customEase = [0.16, 1, 0.3, 1] as const
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO)
   const [featuredImage, setFeaturedImage] = useState(projects[0].image)
   const [introImage, setIntroImage] = useState(houseRender)

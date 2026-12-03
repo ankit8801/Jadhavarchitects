@@ -14,7 +14,7 @@ const stats = [
 ]
 
 function Services() {
-  const customEase = [0.16, 1, 0.3, 1]
+  const customEase = [0.16, 1, 0.3, 1] as const
   const [modelImage, setModelImage] = useState(DEFAULT_MODEL)
 
   useEffect(() => {

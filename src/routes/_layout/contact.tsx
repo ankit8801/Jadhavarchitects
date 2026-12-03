@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
 import { submitContactForm } from '@/services/contactService'
@@ -23,11 +24,11 @@ const contactInfo = [
 ]
 
 function Contact() {
-  const customEase = [0.16, 1, 0.3, 1]
+  const customEase = [0.16, 1, 0.3, 1] as const
   const [formData, setFormData] = useState({ name: '', email: '', project: 'Residential', message: '' })
   const [status, setStatus] = useState({ state: 'idle', message: '' })
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setStatus({ state: 'submitting', message: '' })
     
@@ -40,7 +41,7 @@ function Contact() {
     }
   }
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({ ...prev, [e.target.id]: e.target.value }))
   }
 
@@ -142,11 +143,10 @@ function Contact() {
             </div>
 
             <Dropdown
-              id="project"
               label="Project Type"
               options={projectOptions}
               value={formData.project}
-              onChange={(value) => setFormData(prev => ({ ...prev, project: value }))}
+              onChange={(value: string) => setFormData(prev => ({ ...prev, project: value }))}
               disabled={status.state === 'submitting'}
             />
 
