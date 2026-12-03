@@ -1,10 +1,10 @@
-import { Outlet, useLocation } from '@tanstack/react-router'
+import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import Navbar from '../components/Navbar'
-import Footer from '../components/Footer'
+import Navbar from '@/components/Navbar'
+import Footer from '@/components/Footer'
 import { useEffect } from 'react'
 
-export default function MainLayout() {
+function MainLayout() {
   const location = useLocation()
 
   // Scroll to top on route change
@@ -28,3 +28,5 @@ export default function MainLayout() {
     </>
   )
 }
+
+export const Route = createFileRoute('/_layout')({ component: MainLayout })

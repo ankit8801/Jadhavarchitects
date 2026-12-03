@@ -12,20 +12,12 @@ if (!directUrl) {
   process.exit(1);
 }
 
-// Ensure migration runs directly against PostgreSQL (bypassing connection pooler)
-const childEnv = {
-  ...process.env,
-  DATABASE_URL: directUrl,
-};
+const cmdArgs = ["x", "drizzle-kit", action, ...extraArgs];
 
-const bunExecutable = process.execPath;
-const cmdArgs = ["x", "brick", "db", action, "server/app.ts", ...extraArgs];
+console.log(`[db-migrate] Executing 'drizzle-kit ${action}' with direct Neon connection...`);
 
-console.log(`[db-migrate] Executing 'brick db ${action}' with direct Neon connection...`);
-
-const child = spawn(bunExecutable, cmdArgs, {
+const child = spawn(process.execPath, cmdArgs, {
   stdio: "inherit",
-  env: childEnv,
   shell: process.platform === "win32",
 });
 

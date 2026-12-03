@@ -1,7 +1,9 @@
-import { brick } from "@brickkit/core";
+import { brick } from "@brickkit/effect";
+import { Effect } from "effect";
 import { cmsService } from "./cms.service";
-import { getAuth } from "./auth";
-import { handleImageUpload, handleModelUpload } from "./upload";
+import { handleImageUpload, handleModelUpload, MAX_IMAGE_BYTES, MAX_MODEL_BYTES } from "./upload";
+
+const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
 export const app = brick({
   services: [cmsService],
@@ -9,29 +11,23 @@ export const app = brick({
   title: "Jadhav Architects CMS API",
   version: "1.0.0",
   docs: true,
-  cors: {
-    origin: true,
-    credentials: true,
-  },
   secrets: {
     validate: false, // Allows contract generation and offline inspection when local envs are not yet set
   },
-});
-
-// 1. Mount Better Auth endpoints at /api/auth/*
-app.all("/api/auth/*", ({ request }: { request: Request }) => {
-  const auth = getAuth();
-  return auth.handler(request);
-});
-
-// 2. Mount Authenticated Image Upload endpoint at /api/upload/image
-app.post("/api/upload/image", ({ request }: { request: Request }) => {
-  return handleImageUpload(request);
-});
-
-// 3. Mount Authenticated 3D Model Upload endpoint at /api/upload/model
-app.post("/api/upload/model", ({ request }: { request: Request }) => {
-  return handleModelUpload(request);
+  endpoints: [
+    {
+      method: "POST",
+      path: "/api/upload/image",
+      maxBodyBytes: MAX_IMAGE_BYTES + MULTIPART_OVERHEAD_BYTES,
+      handler: ({ request }) => Effect.promise(() => handleImageUpload(request)),
+    },
+    {
+      method: "POST",
+      path: "/api/upload/model",
+      maxBodyBytes: MAX_MODEL_BYTES + MULTIPART_OVERHEAD_BYTES,
+      handler: ({ request }) => Effect.promise(() => handleModelUpload(request)),
+    },
+  ],
 });
 
 export default app;

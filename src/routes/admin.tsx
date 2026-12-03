@@ -1,20 +1,27 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { loginAdmin, subscribeToAuthChanges, logoutAdmin } from '../services/authService'
-import { fetchProjects, deleteProject } from '../services/projectService'
-import { useNavigate } from '@tanstack/react-router'
-import { fetchContacts, updateContactStatus, deleteContact } from '../services/contactService'
-import { getSettings, updateSetting } from '../services/settingsService'
-import { uploadFile } from '../services/storageService'
-import { processImageForWeb } from '../utils/imageProcessor'
-import ProjectModal from '../components/ProjectModal'
-import ImageCropModal from '../components/ImageCropModal'
-import houseRender from '../assets/transparentbackgroundhouse.png'
+import { loginAdmin, subscribeToAuthChanges, logoutAdmin } from '@/services/authService'
+import { fetchProjects, deleteProject, type ProjectRecord } from '@/services/projectService'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { fetchContacts, updateContactStatus, deleteContact, type ContactRecord } from '@/services/contactService'
+import { getSettings, updateSetting } from '@/services/settingsService'
+import { uploadFile } from '@/services/storageService'
+import { processImageForWeb } from '@/utils/imageProcessor'
+import ProjectModal from '@/components/ProjectModal'
+import ImageCropModal from '@/components/ImageCropModal'
+import houseRender from '@/assets/transparentbackgroundhouse.png'
 
 const PIPELINE_STAGES = ['Pending', 'Accepted', 'In Progress', 'Completed', 'Rejected'];
 
-const STATUS_CONFIG = {
+interface StatusConfig {
+  label: string
+  badgeClass: string
+  icon: string
+  description: string
+}
+
+const STATUS_CONFIG: Record<string, StatusConfig> = {
   'Pending': {
     label: 'Pending',
     badgeClass: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
@@ -47,34 +54,57 @@ const STATUS_CONFIG = {
   }
 };
 
-export default function Admin() {
+interface Settings {
+  watermarkEnabled?: boolean
+  watermarkText?: string
+  homeHero?: string
+  homeFeaturedImage?: string
+  homeIntroImage?: string
+  servicesModel?: string
+  aboutPortrait?: string
+  aboutPhilosophy?: string
+  aboutResilience?: string
+}
+
+// Settings keys that hold an uploaded page image.
+type ImageSlot = Exclude<keyof Settings, 'watermarkEnabled' | 'watermarkText'>
+
+// The crop modal tags its output blob with this flag.
+type CroppedBlob = Blob & { preserveDimensions?: boolean }
+
+type ToastType = 'success' | 'error'
+
+// Caught values are unknown; only Errors carry a message.
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : undefined)
+
+function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
-  const [projects, setProjects] = useState([])
-  const [contacts, setContacts] = useState([])
+  const [projects, setProjects] = useState<ProjectRecord[]>([])
+  const [contacts, setContacts] = useState<ContactRecord[]>([])
   const [currentTab, setCurrentTab] = useState('projects')
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [editProjectData, setEditProjectData] = useState(null)
-  const [settings, setSettings] = useState({})
-  const [uploadingSlot, setUploadingSlot] = useState(null)
+  const [editProjectData, setEditProjectData] = useState<ProjectRecord | null>(null)
+  const [settings, setSettings] = useState<Settings>({})
+  const [uploadingSlot, setUploadingSlot] = useState<ImageSlot | null>(null)
   const [isAuthChecking, setIsAuthChecking] = useState(true)
-  const [cropImage, setCropImage] = useState(null)
+  const [cropImage, setCropImage] = useState<string | null>(null)
   const [isCropModalOpen, setIsCropModalOpen] = useState(false)
 
   // Inquiries & Tracker filters and modals
   const [inquiryFilter, setInquiryFilter] = useState('All')
   const [trackerFilter, setTrackerFilter] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedInquiryDetail, setSelectedInquiryDetail] = useState(null)
-  const [inquiryToDelete, setInquiryToDelete] = useState(null)
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' })
+  const [selectedInquiryDetail, setSelectedInquiryDetail] = useState<ContactRecord | null>(null)
+  const [inquiryToDelete, setInquiryToDelete] = useState<ContactRecord | null>(null)
+  const [toast, setToast] = useState<{ show: boolean; message: string; type: ToastType }>({ show: false, message: '', type: 'success' })
 
   const navigate = useNavigate()
-  const customEase = [0.16, 1, 0.3, 1]
+  const customEase = [0.16, 1, 0.3, 1] as const
 
-  const showToast = (message, type = 'success') => {
+  const showToast = (message: string, type: ToastType = 'success') => {
     setToast({ show: true, message, type })
     setTimeout(() => {
       setToast(prev => ({ ...prev, show: false }))
@@ -111,7 +141,7 @@ export default function Admin() {
     return () => unsubscribe()
   }, [])
 
-  const handleLogin = async (e) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoginError('')
     try {
@@ -119,8 +149,8 @@ export default function Admin() {
         await loginAdmin(email, password)
       }
     } catch (error) {
-      const errorMessage = error.code ? `${error.code}: ${error.message}` : 'Invalid credentials'
-      setLoginError(errorMessage)
+      const { code, message } = error as Error & { code?: string }
+      setLoginError(code ? `${code}: ${message}` : 'Invalid credentials')
     }
   }
 
@@ -142,7 +172,7 @@ export default function Admin() {
     }
   }
 
-  const handleDeleteProject = async (id, e) => {
+  const handleDeleteProject = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
     if (window.confirm("Are you sure you want to delete this project?")) {
       try {
@@ -151,12 +181,12 @@ export default function Admin() {
         setProjects(data)
         showToast("Project successfully removed from archive", "success")
       } catch (err) {
-        showToast("Failed to delete: " + err.message, "error")
+        showToast("Failed to delete: " + errorMessage(err), "error")
       }
     }
   }
 
-  const handleEditProject = (project, e) => {
+  const handleEditProject = (project: ProjectRecord, e: React.MouseEvent) => {
     e.stopPropagation()
     setEditProjectData(project)
     setIsModalOpen(true)
@@ -166,7 +196,7 @@ export default function Admin() {
   // INQUIRIES & TRACKER STATUS MANAGEMENT
   // ==========================================
 
-  const handleStatusChange = async (contactId, newStatus) => {
+  const handleStatusChange = async (contactId: string, newStatus: string) => {
     const previousContacts = [...contacts]
     // Optimistic UI update
     setContacts(prev => prev.map(c => c.id === contactId ? { ...c, status: newStatus } : c))
@@ -178,7 +208,7 @@ export default function Admin() {
       console.error("Error updating status:", err)
       // Revert on error
       setContacts(previousContacts)
-      showToast(`Failed to update status: ${err.message}`, 'error')
+      showToast(`Failed to update status: ${errorMessage(err)}`, 'error')
     }
   }
 
@@ -195,25 +225,25 @@ export default function Admin() {
     } catch (err) {
       console.error("Error deleting inquiry:", err)
       setContacts(previousContacts)
-      showToast(`Failed to delete: ${err.message}`, 'error')
+      showToast(`Failed to delete: ${errorMessage(err)}`, 'error')
     }
   }
 
   // Page Content Image updates
-  const handleImageUpdate = (slot, e) => {
-    const file = e.target.files[0]
+  const handleImageUpdate = (slot: ImageSlot, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
     if (!file) return
 
     const reader = new FileReader()
     reader.onload = () => {
-      setCropImage(reader.result)
+      setCropImage(reader.result as string) // readAsDataURL always yields a string
       setUploadingSlot(slot)
       setIsCropModalOpen(true)
     }
     reader.readAsDataURL(file)
   }
 
-  const handleCropSave = async (blob) => {
+  const handleCropSave = async (blob: CroppedBlob | null) => {
     if (!uploadingSlot) return
     if (!blob) return
 
@@ -236,7 +266,7 @@ export default function Admin() {
       showToast("Page asset successfully updated", "success")
     } catch (err) {
       console.error("Page Content Upload Error:", err)
-      showToast('Failed to update image: ' + (err.message || 'Unknown error'), "error")
+      showToast('Failed to update image: ' + (errorMessage(err) || 'Unknown error'), "error")
     } finally {
       setUploadingSlot(null)
       setCropImage(null)
@@ -427,8 +457,8 @@ export default function Admin() {
                 <div className="bg-[#120B07] p-3.5 rounded-xl border border-white/5 space-y-1">
                   <span className="font-label text-[9px] uppercase tracking-wider text-primary-text/40 block">Received Date</span>
                   <span className="text-primary-text">
-                    {selectedInquiryDetail.createdAt?.seconds 
-                      ? new Date(selectedInquiryDetail.createdAt.seconds * 1000).toLocaleString() 
+                    {selectedInquiryDetail.createdAt 
+                      ? new Date(selectedInquiryDetail.createdAt).toLocaleString() 
                       : 'N/A'}
                   </span>
                 </div>
@@ -457,7 +487,7 @@ export default function Admin() {
                     onChange={(e) => {
                       const newSt = e.target.value
                       handleStatusChange(selectedInquiryDetail.id, newSt)
-                      setSelectedInquiryDetail(prev => ({ ...prev, status: newSt }))
+                      setSelectedInquiryDetail(prev => prev && { ...prev, status: newSt })
                     }}
                     className="bg-[#120B07] border border-white/15 rounded-lg px-3 py-1.5 text-xs font-body text-primary-text focus:border-accent focus:outline-none"
                   >
@@ -616,7 +646,7 @@ export default function Admin() {
                           </td>
                           <td className="p-6 text-sm">{row.subtitle || row.category || 'Architecture'}</td>
                           <td className="p-6 text-sm">
-                            {row.createdAt?.seconds ? new Date(row.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
+                            {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : 'N/A'}
                           </td>
                           <td className="p-6 text-right">
                             <span className="text-[9px] font-bold uppercase tracking-[0.2em] px-3 py-1.5 rounded-full border border-accent/30 text-accent bg-accent/5">
@@ -643,7 +673,7 @@ export default function Admin() {
                       ))}
                       {projects.length === 0 && (
                          <tr>
-                           <td colSpan="5" className="p-10 text-center text-primary-text/40 text-sm">
+                           <td colSpan={5} className="p-10 text-center text-primary-text/40 text-sm">
                               No projects found in the archive. Click "Add New Piece" to publish your first work.
                            </td>
                          </tr>
@@ -750,7 +780,7 @@ export default function Admin() {
                               <a href={`mailto:${row.email}`}>{row.email}</a>
                             </td>
                             <td className="p-5 text-sm text-primary-text/50">
-                              {row.createdAt?.seconds ? new Date(row.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
+                              {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : 'N/A'}
                             </td>
                             <td className="p-5">
                               <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-headline font-bold uppercase tracking-wider ${statusMeta.badgeClass}`}>
@@ -781,7 +811,7 @@ export default function Admin() {
                       })}
                       {filteredTrackerProjects.length === 0 && (
                         <tr>
-                          <td colSpan="6" className="p-10 text-center text-primary-text/40 text-sm">
+                          <td colSpan={6} className="p-10 text-center text-primary-text/40 text-sm">
                             No project tracker records found in the "{trackerFilter}" stage.
                           </td>
                         </tr>
@@ -920,7 +950,7 @@ export default function Admin() {
                       })}
                       {filteredInquiries.length === 0 && (
                         <tr>
-                          <td colSpan="6" className="p-10 text-center text-primary-text/40 text-sm">
+                          <td colSpan={6} className="p-10 text-center text-primary-text/40 text-sm">
                             No inquiries match the selected criteria.
                           </td>
                         </tr>
@@ -1058,11 +1088,11 @@ export default function Admin() {
                     <h3 className="font-headline font-bold text-lg uppercase tracking-wider text-primary-text">About Page Assets</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    {[
+                    {([
                       { id: 'aboutPortrait', label: 'Main Portrait', default: "https://lh3.googleusercontent.com/aida-public/AB6AXuDFbeSpEsP4UlxheqYTjaSPhvQyzC42RjwGaNVPdj5E8bP5u9evp0DK1kMT2gg4HjqD74UsnZJuTXOAXZ6BZrvjBNZdqbg6t_-G5A5OC50iqAk25I8u77-4Aq-xvZrN00KYPjogwZKXcKggof0kINXeqZs2k825ZDmlZiqL-tJ93RdxGY1vGyJAp95vnMdDtym1wdK-cmC0xt9J8N-F_boBUEe30vT6Vw9oy85Amm8d_BRVHd5s2Qe8hiksHPkeCHir16qfORTjssEn" },
                       { id: 'aboutPhilosophy', label: 'Philosophy Detail', default: "https://lh3.googleusercontent.com/aida-public/AB6AXuCJR59X0MEgm3EDXP0vXKABKq6E9IsYS73RpHgcORBrndrCSvo0LCQ5vBpVB8dgALoriBrFEODZFfZ8wGzvyup3oD9_Q18LWirI1ASAznfOEfKfHlu6_FRaxWKxHcK0AH8dJ7aqrpo0L1DjKoCJiGp2TGTe725fjj0Ii6y4mhe3kpM2We-e_B2Od1IP0O8-VfogcAz2gkqWtv2E-Y9R0wPc7g-7W-Dd_5Dect6AQ4ucVe1zl80lm_AewrdkYIGo3ZYAOM82U5T3cnk_" },
                       { id: 'aboutResilience', label: 'Resilience Abstract', default: "https://lh3.googleusercontent.com/aida-public/AB6AXuBbo_EdStQMs7fOy5oIB3kyfoN38-gC-8VxrG-gzeUTro7_zWf6Za4fa3Et4FM9alG_yq0AFPZnb_ssuDmjXuggHfENKp1gAc7CwpJhwd9m_Fn2y966cbjoUh68JDhgCqlc1Tfnosy0-hMzTJVnpp68LLjtrq9B5JprTsU2yXquRnoGiptQzuiQ4-UwqRdtFEc2SOm_RNn9kzmRKo5pfCCs3UlRd1KD1qLHFT8IOLs1hSa6eYHDWbPfRKdq0ccmOOl_lQAgw772l4iO" }
-                    ].map(slot => (
+                    ] as const).map(slot => (
                       <div key={slot.id} className="space-y-4">
                         <label className="font-label text-[10px] tracking-[0.2em] uppercase text-primary-text/40 block">{slot.label}</label>
                         <div className="relative group rounded-2xl overflow-hidden aspect-[4/5] bg-white/5 border border-white/5">
@@ -1086,3 +1116,5 @@ export default function Admin() {
     </main>
   )
 }
+
+export const Route = createFileRoute('/admin')({ component: Admin })
