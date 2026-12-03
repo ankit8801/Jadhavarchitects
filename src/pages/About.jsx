@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet-async'
 import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { getSettings } from '../firebase/services/settingsService'
+import { getSettings } from '../services/settingsService'
 
 const DEFAULTS = {
   portrait: "https://lh3.googleusercontent.com/aida-public/AB6AXuDFbeSpEsP4UlxheqYTjaSPhvQyzC42RjwGaNVPdj5E8bP5u9evp0DK1kMT2gg4HjqD74UsnZJuTXOAXZ6BZrvjBNZdqbg6t_-G5A5OC50iqAk25I8u77-4Aq-xvZrN00KYPjogwZKXcKggof0kINXeqZs2k825ZDmlZiqL-tJ93RdxGY1vGyJAp95vnMdDtym1wdK-cmC0xt9J8N-F_boBUEe30vT6Vw9oy85Amm8d_BRVHd5s2Qe8hiksHPkeCHir16qfORTjssEn",

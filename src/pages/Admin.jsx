@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { loginAdmin, subscribeToAuthChanges, logoutAdmin } from '../firebase/services/authService'
-import { fetchProjects, deleteProject } from '../firebase/services/projectService'
-import { useNavigate } from 'react-router-dom'
-import { fetchContacts, updateContactStatus, deleteContact } from '../firebase/services/contactService'
-import { getSettings, updateSetting } from '../firebase/services/settingsService'
-import { uploadFile } from '../firebase/services/storageService'
+import { loginAdmin, subscribeToAuthChanges, logoutAdmin } from '../services/authService'
+import { fetchProjects, deleteProject } from '../services/projectService'
+import { useNavigate } from '@tanstack/react-router'
+import { fetchContacts, updateContactStatus, deleteContact } from '../services/contactService'
+import { getSettings, updateSetting } from '../services/settingsService'
+import { uploadFile } from '../services/storageService'
 import { processImageForWeb } from '../utils/imageProcessor'
 import ProjectModal from '../components/ProjectModal'
 import ImageCropModal from '../components/ImageCropModal'
@@ -127,7 +127,7 @@ export default function Admin() {
   const handleLogout = async () => {
     try {
       await logoutAdmin()
-      navigate('/', { replace: true })
+      navigate({ to: '/', replace: true })
     } catch (error) {
       console.error(error)
     }
@@ -603,7 +603,7 @@ export default function Admin() {
                     </thead>
                     <tbody className="divide-y divide-white/5 text-primary-text/80">
                       {projects.map((row) => (
-                        <tr key={row.id} onClick={() => navigate(`/gallery/${row.id}`)} className="hover:bg-white/5 transition-colors group cursor-pointer">
+                        <tr key={row.id} onClick={() => navigate({ to: `/gallery/${row.id}` })} className="hover:bg-white/5 transition-colors group cursor-pointer">
                           <td className="p-6 flex items-center gap-4">
                             <div className="w-12 h-12 bg-white/5 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
                               {row.images?.[0] ? (

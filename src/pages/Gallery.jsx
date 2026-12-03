@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { fetchProjects } from '../firebase/services/projectService'
+import { fetchProjects } from '../services/projectService'
 import { CardStack } from '../components/ui/CardStack'
 
 export default function Gallery() {
@@ -86,7 +86,7 @@ export default function Gallery() {
                 // Prevent navigation if it was a drag
                 if (e.movementX && Math.abs(e.movementX) > 5) return;
                 e.stopPropagation();
-                navigate(item.href);
+                navigate({ to: item.href });
               }}
               className={`relative h-full w-full rounded-2xl overflow-hidden group block transition-all duration-300 ${
                 active ? 'pointer-events-auto cursor-pointer hover:scale-[1.02] shadow-[0_0_25px_rgba(212,175,55,0.15)]' : 'pointer-events-none'

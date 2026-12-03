@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { createProject, updateProject, recordImageFingerprint } from '../firebase/services/projectService';
-import { uploadFile } from '../firebase/services/storageService';
+import { createProject, updateProject, recordImageFingerprint } from '../services/projectService';
+import { uploadFile, upload3DModel } from '../services/storageService';
 import ImageCropModal from './ImageCropModal';
 import { processImageForWeb } from '../utils/imageProcessor';
 import { saveDraft, getDraft, clearDraft, hasDraft } from '../utils/draftStorage';
@@ -15,6 +15,7 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
     subtitle: '',
     philosophy: '', 
     splineUrl: '',
+    modelUrl: '',
     location: '',
     scale: '',
     completion: '',
@@ -52,13 +53,14 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
       const subChanged = formData.subtitle !== (initialData.subtitle || '');
       const philChanged = formData.philosophy !== (initialData.philosophy || initialData.description || '');
       const splineChanged = formData.splineUrl !== (initialData.splineUrl || '');
+      const modelChanged = formData.modelUrl !== (initialData.modelUrl || '');
       const locChanged = formData.location !== (initialData.location || '');
       const scaleChanged = formData.scale !== (initialData.scale || '');
       const compChanged = formData.completion !== (initialData.completion || '');
       const matChanged = formData.materials !== (initialData.materials || '');
       const featuredNewBlob = !!featuredImage?.blob;
       const additionalChanged = additionalImages.some(img => !!img.blob);
-      return titleChanged || subChanged || philChanged || splineChanged || locChanged || scaleChanged || compChanged || matChanged || featuredNewBlob || additionalChanged;
+      return titleChanged || subChanged || philChanged || splineChanged || modelChanged || locChanged || scaleChanged || compChanged || matChanged || featuredNewBlob || additionalChanged;
     } else {
       const hasText = Object.values(formData).some(val => typeof val === 'string' && val.trim().length > 0);
       const hasFeatured = !!featuredImage;
@@ -87,6 +89,7 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
           subtitle: initialData.subtitle || '',
           philosophy: initialData.philosophy || initialData.description || '',
           splineUrl: initialData.splineUrl || '',
+          modelUrl: initialData.modelUrl || '',
           location: initialData.location || '',
           scale: initialData.scale || '',
           completion: initialData.completion || '',
@@ -150,6 +153,7 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
       subtitle: '',
       philosophy: '', 
       splineUrl: '',
+      modelUrl: '',
       location: '',
       scale: '',
       completion: '',
@@ -170,6 +174,7 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
       subtitle: pendingDraft.formData?.subtitle || '',
       philosophy: pendingDraft.formData?.philosophy || '',
       splineUrl: pendingDraft.formData?.splineUrl || '',
+      modelUrl: pendingDraft.formData?.modelUrl || '',
       location: pendingDraft.formData?.location || '',
       scale: pendingDraft.formData?.scale || '',
       completion: pendingDraft.formData?.completion || '',
@@ -649,6 +654,7 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
         completion: (formData.completion || '').trim(),
         materials: (formData.materials || '').trim(),
         splineUrl: (formData.splineUrl || '').trim(),
+        modelUrl: (formData.modelUrl || '').trim(),
         images: finalImages
       };
 
@@ -991,10 +997,70 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
                 </div>
               </div>
 
-              {/* Spline 3D Link */}
+              {/* Native 3D GLB Model (Google <model-viewer>) */}
+              <div className="space-y-2.5 p-4 bg-[#120B07] border border-white/10 rounded-[12px]">
+                <div className="flex items-center justify-between">
+                  <label className="font-label text-[10px] tracking-[0.2em] uppercase text-primary-text/70 font-semibold flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    Native 3D GLB Model (Recommended • Self-Hosted)
+                  </label>
+                  {formData.modelUrl && (
+                    <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                      GLB ATTACHED
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="url"
+                    value={formData.modelUrl}
+                    onChange={(e) => setFormData(prev => ({ ...prev, modelUrl: e.target.value }))}
+                    className="flex-1 bg-black/40 border border-white/15 rounded-[10px] px-3.5 py-2.5 font-body text-xs text-primary-text placeholder:text-white/30 focus:outline-none focus:border-accent"
+                    placeholder="https://.../models/xyz.glb (or click upload)"
+                    disabled={status.state === 'uploading'}
+                  />
+                  <label className="cursor-pointer px-4 py-2.5 bg-white/10 hover:bg-white/15 border border-white/20 rounded-[10px] text-xs font-semibold text-primary-text transition-colors flex items-center gap-1.5 shrink-0">
+                    <span className="material-symbols-outlined text-sm">upload_file</span>
+                    <span>Upload .glb</span>
+                    <input
+                      type="file"
+                      accept=".glb,model/gltf-binary"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          setStatus({ state: 'uploading', message: 'Uploading 3D model to Cloudflare storage...' });
+                          const res = await upload3DModel(file);
+                          setFormData(prev => ({ ...prev, modelUrl: res.url }));
+                          setStatus({ state: 'idle', message: '' });
+                        } catch (err) {
+                          alert('3D Model upload failed: ' + (err?.message || 'Unknown error'));
+                          setStatus({ state: 'idle', message: '' });
+                        }
+                      }}
+                    />
+                  </label>
+                  {formData.modelUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, modelUrl: '' }))}
+                      className="p-2.5 hover:bg-red-500/10 text-white/40 hover:text-red-400 rounded-[10px] transition-colors"
+                      title="Remove 3D model"
+                    >
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-primary-text/40 font-body">
+                  Upload an optimized binary .glb model (recommended &lt; 25MB) to enable interactive 3D rotation, zoom, and spatial inspection on the project page.
+                </p>
+              </div>
+
+              {/* Spline 3D Link (Legacy Transition Fallback) */}
               <div className="space-y-2">
                 <label className="font-label text-[10px] tracking-[0.2em] uppercase text-primary-text/50 ml-1 font-semibold">
-                  Spline 3D Embed Link (Optional)
+                  Spline 3D Embed Link (Optional Fallback)
                 </label>
                 <input
                   type="url"

@@ -5,15 +5,29 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "build": "tsc --noEmit && vite build",
+    "lint": "oxlint .",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "api:dev": "brick dev server/app.ts --port 4000",
+    "api:start": "bun server/main.ts",
+    "db:generate": "bun scripts/db-migrate.ts generate",
+    "db:migrate": "bun scripts/db-migrate.ts migrate",
+    "api:client": "brick gen client server/app.ts --output src/lib/contract.ts"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.25",
+    "@brickkit/core": "0.16.0-beta.5",
+    "@brickkit/crud": "0.16.0-beta.5",
+    "@google/model-viewer": "^4.4.0",
+    "@tanstack/react-router": "^1.170.46",
+    "better-auth": "^1.7.25",
     "dotenv": "^17.4.0",
+    "drizzle-orm": "^0.45.4",
     "firebase": "^12.11.0",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.7.0",
+    "postgres": "^4.1.1",
     "react": "^19.2.4",
     "react-advanced-cropper": "^0.20.1",
     "react-dom": "^19.2.4",
@@ -21,8 +35,10 @@
     "react-router-dom": "^7.13.2"
   },
   "devDependencies": {
+    "@brickkit/cli": "0.16.0-beta.5",
     "@eslint/js": "^9.39.4",
     "@tailwindcss/vite": "^4.2.2",
+    "@types/bun": "^1.4.4",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
@@ -30,7 +46,9 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
+    "oxlint": "^1.93.0",
     "tailwindcss": "^4.2.2",
+    "typescript": "^7.0.2",
     "vite": "^8.0.1"
   }
 }
