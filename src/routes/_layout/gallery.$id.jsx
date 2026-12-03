@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from '@tanstack/react-router'
+import { createFileRoute, useParams, Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { getProjectById } from '../services/projectService'
-import InteractiveBentoGallery from '../components/blocks/interactive-bento-gallery'
-import Model3DViewer from '../components/Model3DViewer'
+import { getProjectById } from '@/services/projectService'
+import InteractiveBentoGallery from '@/components/blocks/interactive-bento-gallery'
+import Model3DViewer from '@/components/Model3DViewer'
 
 const GALLERY_SPANS = [
   "md:col-span-1 md:row-span-3 sm:col-span-1 sm:row-span-2",
@@ -15,7 +15,7 @@ const GALLERY_SPANS = [
   "md:col-span-2 md:row-span-2 sm:col-span-1 sm:row-span-2",
 ];
 
-export default function ProjectDetails() {
+function ProjectDetails() {
   const { id } = useParams({ strict: false })
   const customEase = [0.16, 1, 0.3, 1]
   const [project, setProject] = useState(null)
@@ -273,3 +273,5 @@ export default function ProjectDetails() {
     </main>
   )
 }
+
+export const Route = createFileRoute('/_layout/gallery/$id')({ component: ProjectDetails })

@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { loginAdmin, subscribeToAuthChanges, logoutAdmin } from '../services/authService'
-import { fetchProjects, deleteProject } from '../services/projectService'
-import { useNavigate } from '@tanstack/react-router'
-import { fetchContacts, updateContactStatus, deleteContact } from '../services/contactService'
-import { getSettings, updateSetting } from '../services/settingsService'
-import { uploadFile } from '../services/storageService'
-import { processImageForWeb } from '../utils/imageProcessor'
-import ProjectModal from '../components/ProjectModal'
-import ImageCropModal from '../components/ImageCropModal'
-import houseRender from '../assets/transparentbackgroundhouse.png'
+import { loginAdmin, subscribeToAuthChanges, logoutAdmin } from '@/services/authService'
+import { fetchProjects, deleteProject } from '@/services/projectService'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { fetchContacts, updateContactStatus, deleteContact } from '@/services/contactService'
+import { getSettings, updateSetting } from '@/services/settingsService'
+import { uploadFile } from '@/services/storageService'
+import { processImageForWeb } from '@/utils/imageProcessor'
+import ProjectModal from '@/components/ProjectModal'
+import ImageCropModal from '@/components/ImageCropModal'
+import houseRender from '@/assets/transparentbackgroundhouse.png'
 
 const PIPELINE_STAGES = ['Pending', 'Accepted', 'In Progress', 'Completed', 'Rejected'];
 
@@ -47,7 +47,7 @@ const STATUS_CONFIG = {
   }
 };
 
-export default function Admin() {
+function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -1086,3 +1086,5 @@ export default function Admin() {
     </main>
   )
 }
+
+export const Route = createFileRoute('/admin')({ component: Admin })
