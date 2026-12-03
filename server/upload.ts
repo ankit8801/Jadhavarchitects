@@ -1,7 +1,8 @@
-import { S3Client } from "bun";
+import { AwsClient } from "aws4fetch";
 import { assertAdmin } from "./auth";
 
-function getR2Client() {
+/** Writes one object to the Cloudflare R2 bucket over its S3 API (fetch-based, so it runs on Node and Bun). */
+async function putObject(key: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
   const accountId = process.env.R2_ACCOUNT_ID;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
@@ -11,12 +12,13 @@ function getR2Client() {
     throw new Error("Cloudflare R2 credentials are not configured in environment variables");
   }
 
-  return new S3Client({
-    accessKeyId,
-    secretAccessKey,
-    bucket,
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+  const r2 = new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region: "auto" });
+  const res = await r2.fetch(`https://${accountId}.r2.cloudflarestorage.com/${bucket}/${key}`, {
+    method: "PUT",
+    body: bytes,
+    headers: { "content-type": contentType },
   });
+  if (!res.ok) throw new Error(`R2 upload failed with HTTP ${res.status}`);
 }
 
 export async function handleImageUpload(request: Request): Promise<Response> {
@@ -50,10 +52,7 @@ export async function handleImageUpload(request: Request): Promise<Response> {
     const ext = file.type === "image/webp" ? "webp" : file.type === "image/png" ? "png" : "jpg";
     const objectKey = `${folder}/${crypto.randomUUID()}.${ext}`;
 
-    const r2 = getR2Client();
-    const bytes = await file.arrayBuffer();
-    const s3file = r2.file(objectKey);
-    await s3file.write(bytes, { type: file.type });
+    await putObject(objectKey, await file.arrayBuffer(), file.type);
 
     const publicBase = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
     const publicUrl = `${publicBase}/${objectKey}`;
@@ -99,9 +98,7 @@ export async function handleModelUpload(request: Request): Promise<Response> {
     }
 
     const objectKey = `models/${crypto.randomUUID()}.glb`;
-    const r2 = getR2Client();
-    const s3file = r2.file(objectKey);
-    await s3file.write(bytes, { type: "model/gltf-binary" });
+    await putObject(objectKey, bytes, "model/gltf-binary");
 
     const publicBase = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
     const publicUrl = `${publicBase}/${objectKey}`;

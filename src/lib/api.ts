@@ -6,7 +6,7 @@ function getBaseUrl() {
   if (typeof window !== "undefined") {
     return window.location.origin;
   }
-  return process.env.VITE_API_URL || "http://localhost:4000";
+  return process.env.BETTER_AUTH_URL || "http://localhost:3000";
 }
 
 export const api = createBrickClient<AppContract>({
