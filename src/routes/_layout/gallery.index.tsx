@@ -2,12 +2,12 @@ import { useState, useEffect, useMemo } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { fetchProjects } from '@/services/projectService'
+import { fetchProjects, type ProjectRecord } from '@/services/projectService'
 import { CardStack } from '@/components/ui/CardStack'
 
 function Gallery() {
-  const customEase = [0.16, 1, 0.3, 1]
-  const [projects, setProjects] = useState([])
+  const customEase = [0.16, 1, 0.3, 1] as const
+  const [projects, setProjects] = useState<ProjectRecord[]>([])
   const navigate = useNavigate()
 
   useEffect(() => {
