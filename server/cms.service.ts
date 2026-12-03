@@ -8,7 +8,6 @@ export const cmsService = defineService("cms", {
   database,
 });
 
-/** True when the request carries a verified administrator session. */
 const isAdmin = (request: Request) =>
   Effect.tryPromise(() => assertAdmin(request)).pipe(
     Effect.match({ onFailure: () => false, onSuccess: () => true }),
@@ -39,7 +38,6 @@ export const projectsResource = crud(cmsService, {
   },
   access: {
     authorize: ({ operation, ctx }) =>
-      // Publicly viewable portfolio; create, update and delete require a verified admin
       ["list", "get", "findOne", "count", "exists"].includes(operation)
         ? Effect.succeed(true)
         : isAdmin(ctx.request),
@@ -57,7 +55,6 @@ export const settingsResource = crud(cmsService, {
   },
   access: {
     authorize: ({ operation, ctx }) =>
-      // Public site settings are readable; updating them requires a verified admin
       ["list", "get", "findOne"].includes(operation)
         ? Effect.succeed(true)
         : isAdmin(ctx.request),
@@ -80,7 +77,6 @@ export const contactsResource = crud(cmsService, {
   },
   access: {
     authorize: ({ operation, ctx }) =>
-      // Public inquiry submission; review, status updates and deletion require a verified admin
       operation === "create" ? Effect.succeed(true) : isAdmin(ctx.request),
   },
 });

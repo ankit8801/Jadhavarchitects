@@ -1,7 +1,7 @@
 import { brick } from "@brickkit/effect";
 import { Effect } from "effect";
 import { cmsService } from "./cms.service";
-import { handleImageUpload, handleModelUpload } from "./upload";
+import { handleImageUpload, handleModelUpload, MAX_IMAGE_BYTES, MAX_MODEL_BYTES } from "./upload";
 import { enrichProjectWithSignedUrls, enrichSettingsWithSignedUrls } from "./storage";
 import { getPromiseDb } from "./db";
 import { projects, settings } from "./schema";
@@ -58,9 +58,7 @@ function checkRuntimeConfiguration(): { ok: boolean; missing: string[] } {
 // Never cache beyond the 1-hour presigned URL TTL
 const PORTFOLIO_CACHE = "private, max-age=1800, stale-while-revalidate=300";
 
-// Room for the multipart framing around the largest file each endpoint accepts (10MB image, 35MB model).
-const MAX_IMAGE_BODY_BYTES = 11 * 1024 * 1024;
-const MAX_MODEL_BODY_BYTES = 36 * 1024 * 1024;
+const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
 export const app = brick({
   services: [cmsService],
@@ -68,7 +66,6 @@ export const app = brick({
   title: "Jadhav Architects CMS API",
   version: "1.0.0",
   docs: true,
-  cors: true, // same origin: Start serves the site and the API together
   secrets: {
     validate: false, // Allows contract generation and offline inspection when local envs are not yet set
   },
@@ -108,18 +105,16 @@ export const app = brick({
           );
         }),
     },
-    // Authenticated image upload at /api/upload/image
     {
       method: "POST",
       path: "/api/upload/image",
-      maxBodyBytes: MAX_IMAGE_BODY_BYTES,
+      maxBodyBytes: MAX_IMAGE_BYTES + MULTIPART_OVERHEAD_BYTES,
       handler: ({ request }) => Effect.promise(() => handleImageUpload(request)),
     },
-    // Authenticated 3D model upload at /api/upload/model
     {
       method: "POST",
       path: "/api/upload/model",
-      maxBodyBytes: MAX_MODEL_BODY_BYTES,
+      maxBodyBytes: MAX_MODEL_BYTES + MULTIPART_OVERHEAD_BYTES,
       handler: ({ request }) => Effect.promise(() => handleModelUpload(request)),
     },
     // Public portfolio reads: database records enriched with ephemeral pre-signed B2 GET URLs (TTL 3600s).

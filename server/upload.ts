@@ -1,6 +1,9 @@
 import { assertAdmin } from "./auth";
 import { putObject } from "./storage";
 
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_MODEL_BYTES = 35 * 1024 * 1024;
+
 export async function handleImageUpload(request: Request): Promise<Response> {
   try {
     await assertAdmin(request);
@@ -22,7 +25,6 @@ export async function handleImageUpload(request: Request): Promise<Response> {
     }
 
     // 10MB limit for web images
-    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     if (file.size > MAX_IMAGE_BYTES) {
       return Response.json(
         { error: "Image exceeds maximum allowed size of 10MB" },
@@ -76,7 +78,6 @@ export async function handleModelUpload(request: Request): Promise<Response> {
     }
 
     // 35MB ceiling for optimized 3D web models
-    const MAX_MODEL_BYTES = 35 * 1024 * 1024;
     if (file.size > MAX_MODEL_BYTES) {
       return Response.json(
         {
