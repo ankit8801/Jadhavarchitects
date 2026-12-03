@@ -1,8 +1,9 @@
+import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { submitContactForm } from '../services/contactService'
-import Dropdown from '../components/ui/dropdown-01'
+import { submitContactForm } from '@/services/contactService'
+import Dropdown from '@/components/ui/dropdown-01'
 
 const projectOptions = [
   { value: 'Residential', label: 'Residential', description: 'Private homes & villas' },
@@ -21,7 +22,7 @@ const contactInfo = [
   { icon: 'call', label: 'Direct', detail: '+91 88886 28477' },
 ]
 
-export default function Contact() {
+function Contact() {
   const customEase = [0.16, 1, 0.3, 1]
   const [formData, setFormData] = useState({ name: '', email: '', project: 'Residential', message: '' })
   const [status, setStatus] = useState({ state: 'idle', message: '' })
@@ -188,3 +189,5 @@ export default function Contact() {
     </main>
   )
 }
+
+export const Route = createFileRoute('/_layout/contact')({ component: Contact })
