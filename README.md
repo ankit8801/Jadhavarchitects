@@ -57,17 +57,18 @@ A JAMstack architecture where the public site is a fast, animated React SPA back
 
 | Layer | Technology |
 |---|---|
-| **Framework** | React 19 + Vite 8 |
-| **Routing** | React Router DOM v7 |
+| **Framework** | React 19 + TanStack Start (Vite 8, Nitro) |
+| **Routing** | TanStack Router (file-based, `src/routes/`) |
 | **Animation** | Framer Motion |
 | **Styling** | Tailwind CSS v4 |
-| **Database** | Firebase Firestore |
-| **Auth** | Firebase Authentication |
-| **Image Hosting** | ImgBB API |
+| **Backend** | Brick (`@brickkit/effect`), mounted in-process in the Start server |
+| **Database** | PostgreSQL (Neon) via Drizzle |
+| **Auth** | Better Auth (email/password) |
+| **Object Storage** | S3-compatible (Backblaze B2) |
 | **SEO** | react-helmet-async |
 | **Icons** | Material Symbols (Google), Lucide React |
 | **Image Cropping** | react-easy-crop |
-| **Deployment** | Vercel (SPA rewrites configured) |
+| **Deployment** | Docker (Bun) or Vercel (Nitro preset) |
 
 ---
 
@@ -109,8 +110,6 @@ Firebase Firestore Collections:
 
 ```
 /
-├── api/
-│   └── upload.js              # Vercel serverless function (ImgBB proxy)
 ├── public/                    # Static assets
 ├── src/
 │   ├── components/
@@ -123,15 +122,8 @@ Firebase Firestore Collections:
 │   │   ├── ImageCropModal.jsx                  # In-browser crop UI
 │   │   ├── Navbar.jsx
 │   │   └── ProjectModal.jsx                    # Create/Edit project form
-│   ├── firebase/
-│   │   ├── config.js                          # Firebase app initialization
-│   │   └── services/
-│   │       ├── authService.js
-│   │       ├── contactService.js
-│   │       ├── imgbbService.js
-│   │       ├── projectService.js
-│   │       ├── settingsService.js
-│   │       └── storageService.js
+│   ├── routes/                                # File-based routes (+ generated routeTree.gen.ts)
+│   ├── server.ts                              # Start server entry: Brick + Better Auth in-process
 │   ├── layout/
 │   │   └── MainLayout.jsx                     # Navbar + Outlet wrapper
 │   ├── pages/
@@ -144,13 +136,13 @@ Firebase Firestore Collections:
 │   │   └── Services.jsx
 │   ├── utils/
 │   │   └── cropImage.js                       # Canvas crop utility
-│   ├── App.jsx                                # Route definitions
 │   ├── index.css                              # Design tokens + global styles
-│   └── main.jsx                              # App entry point
-├── firestore.rules                            # Firestore security rules
-├── vercel.json                                # SPA rewrite config
+│   └── router.tsx                            # Router factory
+├── server/                                    # Brick app (@brickkit/effect), auth, uploads, schema
+├── drizzle/                                   # SQL migrations (drizzle-kit 1.0)
+├── vercel.json                                # Vercel (Nitro) config
 ├── .env.example                              # Environment variable template
-└── vite.config.js
+└── vite.config.ts
 ```
 
 ---
@@ -158,54 +150,44 @@ Firebase Firestore Collections:
 ## Local Setup
 
 ### Prerequisites
-- Node.js ≥ 18
-- A Firebase project (Firestore + Authentication enabled)
-- An ImgBB account (free tier)
+- [Bun](https://bun.sh) ≥ 1.4 (Node.js ≥ 20 also runs `vite dev`)
+- A PostgreSQL database (Neon in production)
+- An S3-compatible bucket (Backblaze B2) for uploads
 
-### 1. Clone the repository
+### 1. Install dependencies
 ```bash
-git clone https://github.com/ankit8801/paragjadhavarchitect-portfolio.git
-cd paragjadhavarchitect-portfolio
+bun install
 ```
 
-### 2. Install dependencies
-```bash
-npm install
-```
-
-### 3. Configure environment variables
+### 2. Configure environment variables
 ```bash
 cp .env.example .env
 ```
-Fill in your credentials (see [Environment Variables](#environment-variables)).
+Fill in the values (see `.env.example`).
+
+### 3. Create the tables and the admin account
+```bash
+bun run db:migrate
+bun scripts/create-admin.ts
+```
 
 ### 4. Start the dev server
 ```bash
-npm run dev
+bun run dev
 ```
+The site and the API run in one process: TanStack Start serves the pages, and `src/server.ts` hands `/api/*`, `/_health`, `/docs` and `/openapi.json` to the Brick app and `/api/auth/*` to Better Auth.
+
+### Scripts
+- `bun run build` — typecheck, then build the Start/Nitro output into `.output/`
+- `bun run start` — run the built server (`PORT` defaults to 3000)
+- `bun run api:client` — regenerate `src/lib/contract.ts` (the build and `vite dev` also do it)
+- `bun run db:generate` / `db:migrate` — drizzle-kit migrations (`DATABASE_URL_DIRECT` is preferred when set)
 
 ---
 
 ## Environment Variables
 
-Create a `.env` file in the project root using `.env.example` as a template:
-
-```env
-# Firebase Configuration
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_STORAGE_BUCKET=
-VITE_FIREBASE_MESSAGING_SENDER_ID=
-VITE_FIREBASE_APP_ID=
-
-# ImgBB Image Hosting
-VITE_IMGBB_API_KEY=
-```
-
-> **Note:** All variables prefixed with `VITE_` are inlined at build time by Vite and are safe for client-side use. They are not secret — your Firebase project is secured at the Firestore Rules level, not by hiding the API key.
-
-On Vercel, set these same variables in **Project → Settings → Environment Variables**.
+See `.env.example`. The server reads `DATABASE_URL`, `AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAIL`, `ALLOWED_ORIGINS` and the `S3_*` variables at run time; nothing is exposed to the browser.
 
 ---
 
