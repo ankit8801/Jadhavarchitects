@@ -11,7 +11,6 @@ if (rawUrl) {
   process.env.DATABASE_URL = rawUrl;
 }
 
-// An offline dummy placeholder is used solely for contract generation/static analysis (the connection opens lazily)
 const dbUrl = rawUrl || "postgres://build-placeholder:build@127.0.0.1:5432/build_placeholder";
 
 export const database = defineDatabase({

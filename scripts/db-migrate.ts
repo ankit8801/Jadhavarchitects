@@ -12,20 +12,12 @@ if (!directUrl) {
   process.exit(1);
 }
 
-// Ensure migration runs directly against PostgreSQL (bypassing connection pooler)
-const childEnv = {
-  ...process.env,
-  DATABASE_URL: directUrl,
-};
-
-// `brick db` still loads @brickkit/core and drizzle-orm 0.45, so drizzle-kit 1.0 (drizzle.config.ts) runs the migrations.
 const cmdArgs = ["x", "drizzle-kit", action, ...extraArgs];
 
 console.log(`[db-migrate] Executing 'drizzle-kit ${action}' with direct Neon connection...`);
 
 const child = spawn(process.execPath, cmdArgs, {
   stdio: "inherit",
-  env: childEnv,
   shell: process.platform === "win32",
 });
 

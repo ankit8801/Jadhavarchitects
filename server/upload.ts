@@ -1,7 +1,9 @@
 import { AwsClient } from "aws4fetch";
 import { assertAdmin } from "./auth";
 
-/** Writes one object to the Cloudflare R2 bucket over its S3 API (fetch-based, so it runs on Node and Bun). */
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_MODEL_BYTES = 35 * 1024 * 1024;
+
 async function putObject(key: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
   const accountId = process.env.R2_ACCOUNT_ID;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
@@ -39,7 +41,6 @@ export async function handleImageUpload(request: Request): Promise<Response> {
     }
 
     // 10MB limit for web images
-    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     if (file.size > MAX_IMAGE_BYTES) {
       return Response.json({ error: "Image exceeds maximum allowed size of 10MB" }, { status: 400 });
     }
@@ -82,7 +83,6 @@ export async function handleModelUpload(request: Request): Promise<Response> {
     }
 
     // 35MB ceiling for optimized 3D web models
-    const MAX_MODEL_BYTES = 35 * 1024 * 1024;
     if (file.size > MAX_MODEL_BYTES) {
       return Response.json({
         error: `3D model (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds 35MB maximum. Please optimize textures and geometry before uploading.`
