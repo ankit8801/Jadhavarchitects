@@ -1,13 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import * as authSchema from "./auth-schema";
-import { database } from "./db";
+import { getPromiseDb } from "./db";
 
 let authInstance: any = null;
 
 export function getAuth(): any {
   if (!authInstance) {
-    const db = database.getDb();
+    const db = getPromiseDb();
     authInstance = betterAuth({
       database: drizzleAdapter(db, {
         provider: "pg",
@@ -34,11 +34,10 @@ export function getAuth(): any {
         requireEmailVerification: false,
       },
       secret: (process.env.AUTH_SECRET || "development-temporary-secret-change-in-production-12345678").replace(/^["']|["']$/g, "").trim(),
-      baseURL: (process.env.BETTER_AUTH_URL || "http://localhost:4000").replace(/^["']|["']$/g, "").trim(),
+      baseURL: (process.env.BETTER_AUTH_URL || "http://localhost:5173").replace(/^["']|["']$/g, "").trim(),
       trustedOrigins: [
         "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:4000",
+        "http://localhost:3000",
         ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",") : [])
       ],
     });

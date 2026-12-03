@@ -26,12 +26,12 @@ export type AppContract = {
   "exists": BrickClientAction<{ "where"?: never; }, { "exists": boolean; }, {}>;
 };
   "settings": {
-  "list": BrickClientAction<{ "select"?: Array<("key" | "value" | "updatedAt")>; "include"?: Array<never>; "where"?: never; "orderBy"?: Array<{ "field": "updatedAt"; "direction": ("asc" | "desc"); }>; "limit"?: number; "offset"?: number; "includeTotal"?: boolean; "cursor"?: (string | null); }, { "items": Array<BrickSchema_ecfc23799f78>; "total"?: number; "limit": number; "offset": number; "nextCursor"?: (string | null); }, {}>;
+  "list": BrickClientAction<{ "select"?: Array<("key" | "value" | "updatedAt")>; "include"?: Array<never>; "where"?: never; "orderBy"?: Array<{ "field": ("updatedAt"); "direction": ("asc" | "desc"); }>; "limit"?: number; "offset"?: number; "includeTotal"?: boolean; "cursor"?: (string | null); }, { "items": Array<BrickSchema_ecfc23799f78>; "total"?: number; "limit": number; "offset": number; "nextCursor"?: (string | null); }, {}>;
   "get": BrickClientAction<{ "id": string; "select"?: Array<("key" | "value" | "updatedAt")>; "include"?: Array<never>; }, BrickSchema_ecfc23799f78, {}>;
   "create": BrickClientAction<{ "key": string; "value": unknown; }, BrickSchema_ecfc23799f78, {}>;
   "update": BrickClientAction<{ "id": string; "data": { "value"?: unknown; }; }, BrickSchema_ecfc23799f78, {}>;
   "delete": BrickClientAction<{ "id": string; }, { "success": true; }, {}>;
-  "findOne": BrickClientAction<{ "select"?: Array<("key" | "value" | "updatedAt")>; "include"?: Array<never>; "where"?: never; "orderBy"?: Array<{ "field": "updatedAt"; "direction": ("asc" | "desc"); }>; "limit"?: number; "offset"?: number; "includeTotal"?: boolean; }, (BrickSchema_ecfc23799f78 | null), {}>;
+  "findOne": BrickClientAction<{ "select"?: Array<("key" | "value" | "updatedAt")>; "include"?: Array<never>; "where"?: never; "orderBy"?: Array<{ "field": ("updatedAt"); "direction": ("asc" | "desc"); }>; "limit"?: number; "offset"?: number; "includeTotal"?: boolean; }, (BrickSchema_ecfc23799f78 | null), {}>;
   "count": BrickClientAction<{ "where"?: never; }, { "count": number; }, {}>;
   "exists": BrickClientAction<{ "where"?: never; }, { "exists": boolean; }, {}>;
 };
@@ -52,5 +52,11 @@ export const contract: AppContract = JSON.parse("{\"cms\":{\"projects\":{\"list\
 
 // Types useService(service) on the server from this contract.
 declare module "@brickkit/core/client" {
+  interface BrickServices extends AppContract {}
+}
+// An augmented module has to be in the program, even where nothing imports it.
+import type {} from "@brickkit/effect";
+
+declare module "@brickkit/effect" {
   interface BrickServices extends AppContract {}
 }
