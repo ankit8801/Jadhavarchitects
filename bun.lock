@@ -6,8 +6,8 @@
       "name": "architect-website",
       "dependencies": {
         "@better-auth/drizzle-adapter": "^1.7.25",
-        "@brickkit/core": "0.15.0",
-        "@brickkit/crud": "0.15.0",
+        "@brickkit/core": "0.16.0-beta.5",
+        "@brickkit/crud": "0.16.0-beta.5",
         "@google/model-viewer": "^4.4.0",
         "@tanstack/react-router": "^1.170.46",
         "better-auth": "^1.7.25",
@@ -24,7 +24,7 @@
         "react-router-dom": "^7.13.2",
       },
       "devDependencies": {
-        "@brickkit/cli": "0.15.0",
+        "@brickkit/cli": "0.16.0-beta.5",
         "@eslint/js": "^9.39.4",
         "@tailwindcss/vite": "^4.2.2",
         "@types/bun": "^1.4.4",
@@ -93,11 +93,11 @@
 
     "@better-fetch/fetch": ["@better-fetch/fetch@1.3.3", "", {}, "sha512-U6SlDt/GUWtK2JAxS/NhdoYTEim+EL1G5byz2TUj83KjLZBUpYzb5SmX0aXaCnbGkAjFKnV/o/0+cyXMbEcqqg=="],
 
-    "@brickkit/cli": ["@brickkit/cli@0.15.0", "", { "dependencies": { "@brickkit/core": "^0.15.0", "@opentelemetry/api": "^1.10.0", "@opentelemetry/context-async-hooks": "^3.0.0", "@opentelemetry/core": "^3.0.0", "@opentelemetry/sdk-trace": "^3.0.0", "@sinclair/typebox": "^0.34.52", "class-variance-authority": "^0.7.1", "commander": "^15.0.0", "drizzle-kit": "^0.31.11", "elysia": "2.0.0-rc.1" }, "peerDependencies": { "@mdx-js/mdx": "^3.0.0", "eslint": ">=9.0.0", "fumadocs-core": "^16.0.0", "oxlint": ">=1.88.0", "tailwindcss": "^4.0.0", "vite": "^8.0.0" }, "optionalPeers": ["@mdx-js/mdx", "eslint", "fumadocs-core", "oxlint", "tailwindcss", "vite"], "bin": { "brick": "dist/bin.js" } }, "sha512-kbK7qbKr8U6kptxk4exLsdkqaBBsRKBOERkJdU/J3Fd/s4FXE3a9WslweKDaUyrPlezymEWr0LMFHF0Qw0hSCw=="],
+    "@brickkit/cli": ["@brickkit/cli@0.16.0-beta.5", "", { "dependencies": { "@brickkit/core": "^0.16.0-beta.5", "@opentelemetry/api": "^1.10.0", "@opentelemetry/context-async-hooks": "^3.1.1", "@opentelemetry/core": "^3.1.1", "@opentelemetry/sdk-trace": "^3.1.1", "@sinclair/typebox": "^0.34.52", "class-variance-authority": "^0.7.1", "commander": "^15.1.0", "drizzle-kit": "^0.31.11", "elysia": "2.0.0-rc.1" }, "peerDependencies": { "@mdx-js/mdx": "^3.0.0", "eslint": ">=9.0.0", "fumadocs-core": "^16.0.0", "oxlint": ">=1.88.0", "tailwindcss": "^4.0.0", "vite": "^8.0.0" }, "optionalPeers": ["@mdx-js/mdx", "eslint", "fumadocs-core", "oxlint", "tailwindcss", "vite"], "bin": { "brick": "dist/bin.js" } }, "sha512-qfhDBGm0hzrtR2BeR6eq5MuodYv1tDyt3Z5ZB/z1S1POU2WH6UPkirxjeZQpBlbmnwND4NCIa5WIc+XxQrIiSQ=="],
 
-    "@brickkit/core": ["@brickkit/core@0.15.0", "", { "dependencies": { "@opentelemetry/api": "^1.9.0", "@sinclair/typebox": "^0.34.52", "elysia": "2.0.0-rc.1", "postgres": "^4.0.0" }, "peerDependencies": { "@tanstack/query-core": "^5.0.0", "drizzle-kit": "^0.31.0", "drizzle-orm": "^0.45.2" }, "optionalPeers": ["@tanstack/query-core", "drizzle-kit"] }, "sha512-5mGFkqj/zEyxW43BremLb+/8ruzyx+k9++w+fpqWiP4H142lCEEyNmsy5K8GaeqOBqfPmdXCCqcFffFIzkyL3A=="],
+    "@brickkit/core": ["@brickkit/core@0.16.0-beta.5", "", { "dependencies": { "@opentelemetry/api": "^1.9.0", "@sinclair/typebox": "^0.34.52", "elysia": "2.0.0-rc.1", "postgres": "^4.1.1" }, "peerDependencies": { "@tanstack/query-core": "^5.0.0", "drizzle-kit": "^0.31.0", "drizzle-orm": "^0.45.2" }, "optionalPeers": ["@tanstack/query-core", "drizzle-kit"] }, "sha512-IXLShheQgCesMRuroEqSaWvbYh0z007Wi+eW2j2hAyZDYzsGa5RNJytxWbHrmPLNNpXKTg+6KDp2fZZemTg3VQ=="],
 
-    "@brickkit/crud": ["@brickkit/crud@0.15.0", "", { "peerDependencies": { "@brickkit/core": "^0.15.0", "@sinclair/typebox": "^0.34.52", "drizzle-orm": "^0.45.2" } }, "sha512-bUIuPmfusbLwR0+rQXeLH+olQ482cvSGluTvaNO9kvoiNMoepb+9aB6PmPLK9qMCUa0TbbS8L2sfamYWnuf6Dg=="],
+    "@brickkit/crud": ["@brickkit/crud@0.16.0-beta.5", "", { "peerDependencies": { "@brickkit/core": "^0.16.0-beta.5", "@sinclair/typebox": "^0.34.52", "drizzle-orm": "^0.45.2" } }, "sha512-DraXfuG2ekX9frgqRWZqRnyYKoSGCjwA4VXLnpZhmkhVlMD3hkbmu62mqLezPPoVC+z6CRCsnLXAQ+iRcq2+fA=="],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 

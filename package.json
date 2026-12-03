@@ -17,8 +17,8 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.25",
-    "@brickkit/core": "0.15.0",
-    "@brickkit/crud": "0.15.0",
+    "@brickkit/core": "0.16.0-beta.5",
+    "@brickkit/crud": "0.16.0-beta.5",
     "@google/model-viewer": "^4.4.0",
     "@tanstack/react-router": "^1.170.46",
     "better-auth": "^1.7.25",
@@ -35,7 +35,7 @@
     "react-router-dom": "^7.13.2"
   },
   "devDependencies": {
-    "@brickkit/cli": "0.15.0",
+    "@brickkit/cli": "0.16.0-beta.5",
     "@eslint/js": "^9.39.4",
     "@tailwindcss/vite": "^4.2.2",
     "@types/bun": "^1.4.4",
