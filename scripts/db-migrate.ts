@@ -18,12 +18,12 @@ const childEnv = {
   DATABASE_URL: directUrl,
 };
 
-const bunExecutable = process.execPath;
-const cmdArgs = ["x", "brick", "db", action, "server/app.ts", ...extraArgs];
+// `brick db` still loads @brickkit/core and drizzle-orm 0.45, so drizzle-kit 1.0 (drizzle.config.ts) runs the migrations.
+const cmdArgs = ["x", "drizzle-kit", action, ...extraArgs];
 
-console.log(`[db-migrate] Executing 'brick db ${action}' with direct Neon connection...`);
+console.log(`[db-migrate] Executing 'drizzle-kit ${action}' with direct Neon connection...`);
 
-const child = spawn(bunExecutable, cmdArgs, {
+const child = spawn(process.execPath, cmdArgs, {
   stdio: "inherit",
   env: childEnv,
   shell: process.platform === "win32",
