@@ -2,7 +2,42 @@ import * as React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 
-function cn(...classes) {
+export interface CardStackItem {
+  id: string | number;
+  title: string;
+  href: string;
+  imageSrc?: string;
+  description?: string;
+  category?: string;
+}
+
+interface CardStackProps<T extends CardStackItem> {
+  items: T[];
+  initialIndex?: number;
+  maxVisible?: number;
+  cardWidth?: number;
+  cardHeight?: number;
+  overlap?: number;
+  spreadDeg?: number;
+  perspectivePx?: number;
+  depthPx?: number;
+  tiltXDeg?: number;
+  activeLiftPx?: number;
+  activeScale?: number;
+  inactiveScale?: number;
+  springStiffness?: number;
+  springDamping?: number;
+  loop?: boolean;
+  autoAdvance?: boolean;
+  intervalMs?: number;
+  pauseOnHover?: boolean;
+  showDots?: boolean;
+  className?: string;
+  onChangeIndex?: (index: number, item: T) => void;
+  renderCard?: (item: T, state: { active: boolean }) => React.ReactNode;
+}
+
+function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
@@ -10,7 +45,7 @@ function cn(...classes) {
  * Obsidian Card Stack Component
  * Optimized for architectural portfolios.
  */
-export function CardStack({
+export function CardStack<T extends CardStackItem>({
   items,
   initialIndex = 0,
   maxVisible = 5,
@@ -34,7 +69,7 @@ export function CardStack({
   className,
   onChangeIndex,
   renderCard,
-}) {
+}: CardStackProps<T>) {
   const reduceMotion = useReducedMotion();
   const len = items.length;
 
@@ -66,7 +101,7 @@ export function CardStack({
     setActive((a) => wrapIndex(a + 1, len));
   }, [len]);
 
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowLeft") prev();
     if (e.key === "ArrowRight") next();
   };
@@ -185,7 +220,7 @@ export function CardStack({
   );
 }
 
-function ObsidianCard({ item, isActive }) {
+function ObsidianCard({ item, isActive }: { item: CardStackItem; isActive: boolean }) {
   return (
     <Link 
       to={item.href} 
@@ -242,12 +277,12 @@ function ObsidianCard({ item, isActive }) {
   );
 }
 
-function wrapIndex(n, len) {
+function wrapIndex(n: number, len: number) {
   if (len <= 0) return 0;
   return ((n % len) + len) % len;
 }
 
-function signedOffset(i, active, len, loop) {
+function signedOffset(i: number, active: number, len: number, loop: boolean) {
   const raw = i - active;
   if (!loop || len <= 1) return raw;
   const alt = raw > 0 ? raw - len : raw + len;
