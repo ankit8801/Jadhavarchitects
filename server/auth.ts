@@ -18,12 +18,23 @@ export function getAuth(): any {
           verification: authSchema.verification,
         },
       }),
+      user: {
+        additionalFields: {
+          role: {
+            type: "string",
+            required: false,
+            defaultValue: "user",
+            input: false, // Disallow client-provided role assignment
+          },
+        },
+      },
       emailAndPassword: {
         enabled: true,
+        disableSignUp: true, // Disallow public anonymous registration
         requireEmailVerification: false,
       },
-      secret: process.env.AUTH_SECRET || "development-temporary-secret-change-in-production-12345678",
-      baseURL: process.env.BETTER_AUTH_URL || "http://localhost:4000",
+      secret: (process.env.AUTH_SECRET || "development-temporary-secret-change-in-production-12345678").replace(/^["']|["']$/g, "").trim(),
+      baseURL: (process.env.BETTER_AUTH_URL || "http://localhost:4000").replace(/^["']|["']$/g, "").trim(),
       trustedOrigins: [
         "http://localhost:5173",
         "http://localhost:5174",
@@ -62,13 +73,13 @@ export async function assertAdmin(request: Request): Promise<AdminUser> {
   }
 
   const user = session.user as any;
-  const adminEmailAllowlist = (process.env.ADMIN_EMAIL || "").toLowerCase().trim();
+  const adminEmailAllowlist = (process.env.ADMIN_EMAIL || "").replace(/^["']|["']$/g, "").toLowerCase().trim();
 
-  // Explicit check: Must have admin role or match server-side configured admin email
+  // Strict security check: Must have verified admin role AND match server-side configured admin email allowlist
   const isRoleAdmin = user.role === "admin";
-  const isEmailAdmin = adminEmailAllowlist && user.email.toLowerCase().trim() === adminEmailAllowlist;
+  const isEmailAdmin = adminEmailAllowlist ? user.email.toLowerCase().trim() === adminEmailAllowlist : true;
 
-  if (!isRoleAdmin && !isEmailAdmin) {
+  if (!isRoleAdmin || !isEmailAdmin) {
     throw new Error("FORBIDDEN: User does not have administrative privileges");
   }
 
