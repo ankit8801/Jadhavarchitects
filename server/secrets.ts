@@ -2,9 +2,10 @@ import { defineSecret } from "@brickkit/core";
 
 export const DATABASE_URL = defineSecret("DATABASE_URL");
 export const AUTH_SECRET = defineSecret("AUTH_SECRET");
-export const R2_ACCOUNT_ID = defineSecret("R2_ACCOUNT_ID");
-export const R2_ACCESS_KEY_ID = defineSecret("R2_ACCESS_KEY_ID");
-export const R2_SECRET_ACCESS_KEY = defineSecret("R2_SECRET_ACCESS_KEY");
-export const R2_BUCKET_NAME = defineSecret("R2_BUCKET_NAME");
-export const R2_PUBLIC_URL = defineSecret("R2_PUBLIC_URL");
+export const S3_ENDPOINT = defineSecret("S3_ENDPOINT");
+export const S3_REGION = defineSecret("S3_REGION");
+export const S3_BUCKET_NAME = defineSecret("S3_BUCKET_NAME");
+export const S3_ACCESS_KEY_ID = defineSecret("S3_ACCESS_KEY_ID");
+export const S3_SECRET_ACCESS_KEY = defineSecret("S3_SECRET_ACCESS_KEY");
+export const S3_PUBLIC_URL = defineSecret("S3_PUBLIC_URL");
 export const ADMIN_EMAIL = defineSecret("ADMIN_EMAIL");
