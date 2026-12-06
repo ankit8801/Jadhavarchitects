@@ -1,9 +1,9 @@
 /**
- * IndexedDB draft storage utility for Parallel Paths.
+ * IndexedDB draft storage utility for Jadhav Architects.
  * Efficiently persists form fields and image Blobs locally without localStorage size limits.
  */
 
-const DB_NAME = 'ParallelPathsDraftDB';
+const DB_NAME = 'JadhavArchitectsDraftDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'project_drafts';
 

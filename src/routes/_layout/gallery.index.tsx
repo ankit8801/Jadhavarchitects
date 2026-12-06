@@ -26,7 +26,7 @@ function Gallery() {
     id: project.id,
     title: project.title,
     description: project.subtitle || project.philosophy?.slice(0, 90),
-    imageSrc: project.mainImage || project.images?.[0]?.url,
+    imageSrc: project.mainImageUrl || project.mainImage || project.images?.[0]?.url,
     href: `/gallery/${project.id}`,
   })), [projects]);
 

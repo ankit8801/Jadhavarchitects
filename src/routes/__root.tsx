@@ -8,10 +8,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1.0" },
+      { title: "Jadhav Architects | Modern Architecture Studio" },
       {
         name: "description",
         content:
-          "Parallel Paths — Premium architectural studio specializing in modern geometry, luxury retreats, and bespoke architectural escapes.",
+          "Jadhav Architects — Premium architectural studio specializing in modern geometry, luxury retreats, and bespoke architectural escapes.",
       },
     ],
     links: [

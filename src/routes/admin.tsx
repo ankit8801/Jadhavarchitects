@@ -251,7 +251,7 @@ function Admin() {
 
     try {
       const watermarkOptions = settings?.watermarkEnabled 
-        ? { enabled: true, text: settings.watermarkText || 'Parallel Paths' }
+        ? { enabled: true, text: settings.watermarkText || 'Jadhav Architects' }
         : { enabled: false, text: '' }
         
       const processedBlob = await processImageForWeb(blob, {
@@ -260,9 +260,10 @@ function Admin() {
         watermark: watermarkOptions
       })
 
-      const imageUrl = await uploadFile(processedBlob, `page_content/${uploadingSlot}_${Date.now()}.webp`)
-      await updateSetting(uploadingSlot, imageUrl)
-      setSettings(prev => ({ ...prev, [uploadingSlot]: imageUrl }))
+      const { key: imageKey } = await uploadFile(processedBlob, `page_content/${uploadingSlot}_${Date.now()}.webp`)
+      // Store the permanent object key in PostgreSQL (never a temporary signed URL)
+      await updateSetting(uploadingSlot, imageKey)
+      setSettings(prev => ({ ...prev, [uploadingSlot]: imageKey }))
       showToast("Page asset successfully updated", "success")
     } catch (err) {
       console.error("Page Content Upload Error:", err)
@@ -308,7 +309,7 @@ function Admin() {
     return (
       <main className="min-h-screen flex items-center justify-center p-6 bg-background relative overflow-hidden">
         <Helmet>
-          <title>Admin Login | Parallel Paths</title>
+          <title>Admin Login | Jadhav Architects</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
 
@@ -324,7 +325,7 @@ function Admin() {
           <div className="flex flex-col items-center mb-10 text-center">
             <span className="font-label text-[10px] tracking-[0.4em] uppercase text-accent mb-4 block">Secure Portal</span>
             <h1 className="font-headline font-extrabold text-3xl tracking-tight text-primary-text uppercase leading-none">
-              PARALLEL <span className="italic font-light">PATHS</span>
+              JADHAV <span className="italic font-light">ARCHITECTS</span>
             </h1>
           </div>
 
@@ -341,7 +342,7 @@ function Admin() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="architect@parallel.com"
+                placeholder="architect@jadhavarchitects.com"
                 className="w-full bg-[#120B07] border border-white/15 rounded-[12px] px-4 py-3.5 font-body text-primary-text placeholder:text-white/30 focus:border-accent focus:outline-none transition-all"
                 required
                 autoComplete="email"
@@ -375,7 +376,7 @@ function Admin() {
   return (
     <main className="min-h-screen bg-background flex">
       <Helmet>
-        <title>Dashboard | Parallel Paths Admin</title>
+        <title>Dashboard | Jadhav Architects Admin</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
@@ -1004,8 +1005,8 @@ function Admin() {
                         value={settings.watermarkText || ''} 
                         onChange={(e) => setSettings(prev => ({ ...prev, watermarkText: e.target.value }))}
                         onBlur={async () => await updateSetting('watermarkText', settings.watermarkText)}
-                        placeholder="e.g. Parallel Paths" 
-                        className="w-full bg-[#120B07] border border-white/15 rounded-xl p-4 font-body text-primary-text focus:border-accent focus:outline-none transition-colors" 
+                        placeholder="e.g. Jadhav Architects"
+                        className="w-full bg-[#120B07] border border-white/15 rounded-xl p-4 font-body text-primary-text focus:border-accent focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
