@@ -1,5 +1,5 @@
 import "./secrets";
-import { defineDatabase } from "@brickkit/effect";
+import { defineDatabase } from "@brickkit/core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";

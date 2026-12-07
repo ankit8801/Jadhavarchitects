@@ -61,7 +61,7 @@ A JAMstack architecture where the public site is a fast, animated React SPA back
 | **Routing** | TanStack Router (file-based, `src/routes/`) |
 | **Animation** | Framer Motion |
 | **Styling** | Tailwind CSS v4 |
-| **Backend** | Brick (`@brickkit/effect`), mounted in-process in the Start server |
+| **Backend** | Brick (`@brickkit/core`), mounted in-process in the Start server |
 | **Database** | PostgreSQL (Neon) via Drizzle |
 | **Auth** | Better Auth (email/password) |
 | **Object Storage** | S3-compatible (Backblaze B2) |
@@ -138,7 +138,7 @@ Firebase Firestore Collections:
 │   │   └── cropImage.js                       # Canvas crop utility
 │   ├── index.css                              # Design tokens + global styles
 │   └── router.tsx                            # Router factory
-├── server/                                    # Brick app (@brickkit/effect), auth, uploads, schema
+├── server/                                    # Brick app (@brickkit/core), auth, uploads, schema
 ├── drizzle/                                   # SQL migrations (drizzle-kit 1.0)
 ├── vercel.json                                # Vercel (Nitro) config
 ├── .env.example                              # Environment variable template

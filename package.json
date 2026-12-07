@@ -15,8 +15,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.25",
-    "@brickkit/core": "0.16.0-beta.19",
-    "@brickkit/effect": "0.16.0-beta.19",
+    "@brickkit/core": "0.17.0",
     "@effect/sql-pg": "4.1.7",
     "@google/model-viewer": "^4.4.0",
     "@tanstack/react-router": "^1.170.46",
@@ -36,7 +35,7 @@
     "react-helmet-async": "^3.0.0"
   },
   "devDependencies": {
-    "@brickkit/cli": "0.16.0-beta.19",
+    "@brickkit/cli": "0.17.0",
     "@eslint/js": "^9.39.4",
     "@tailwindcss/vite": "^4.2.2",
     "@types/bun": "^1.4.4",

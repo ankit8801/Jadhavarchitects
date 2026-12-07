@@ -21,7 +21,7 @@ export default defineConfig({
   environments: {
     nitro: {
       build: {
-        // @brickkit/effect loads its SQLite driver lazily; this app is Postgres-only, so leave it out of the bundle.
+        // @brickkit/core loads its SQLite driver lazily; this app is Postgres-only, so leave it out of the bundle.
         rollupOptions: { external: [/^@effect\/sql-sqlite-bun/, /^drizzle-orm\/effect-sqlite-bun/] },
       },
     },

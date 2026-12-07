@@ -1,4 +1,4 @@
-import { crud, defineService } from "@brickkit/effect";
+import { crud, defineService, Forbidden } from "@brickkit/core";
 import { Effect } from "effect";
 import { database } from "./db";
 import * as schema from "./schema";
@@ -8,10 +8,11 @@ export const cmsService = defineService("cms", {
   database,
 });
 
-const isAdmin = (request: Request) =>
-  Effect.tryPromise(() => assertAdmin(request)).pipe(
-    Effect.match({ onFailure: () => false, onSuccess: () => true }),
-  );
+const requireAdmin = (request: Request) =>
+  Effect.tryPromise({
+    try: () => assertAdmin(request),
+    catch: () => new Forbidden({ message: "Administrator access required" }),
+  }).pipe(Effect.asVoid);
 
 // 1. PROJECTS RESOURCE
 export const projectsResource = crud(cmsService, {
@@ -37,10 +38,10 @@ export const projectsResource = crud(cmsService, {
     updatedAt: { read: true, sort: true },
   },
   access: {
-    authorize: ({ operation, ctx }) =>
+    guard: ({ operation, ctx }) =>
       ["list", "get", "findOne", "count", "exists"].includes(operation)
-        ? Effect.succeed(true)
-        : isAdmin(ctx.request),
+        ? Effect.void
+        : requireAdmin(ctx.request),
   },
 });
 
@@ -54,10 +55,10 @@ export const settingsResource = crud(cmsService, {
     updatedAt: { read: true, sort: true },
   },
   access: {
-    authorize: ({ operation, ctx }) =>
+    guard: ({ operation, ctx }) =>
       ["list", "get", "findOne"].includes(operation)
-        ? Effect.succeed(true)
-        : isAdmin(ctx.request),
+        ? Effect.void
+        : requireAdmin(ctx.request),
   },
 });
 
@@ -76,7 +77,6 @@ export const contactsResource = crud(cmsService, {
     updatedAt: { read: true, sort: true },
   },
   access: {
-    authorize: ({ operation, ctx }) =>
-      operation === "create" ? Effect.succeed(true) : isAdmin(ctx.request),
+    guard: ({ operation, ctx }) => (operation === "create" ? Effect.void : requireAdmin(ctx.request)),
   },
 });

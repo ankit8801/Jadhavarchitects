@@ -1,4 +1,4 @@
-import { brick } from "@brickkit/effect";
+import { brick } from "@brickkit/core";
 import { Effect } from "effect";
 import { cmsService } from "./cms.service";
 import { handleImageUpload, handleModelUpload, MAX_IMAGE_BYTES, MAX_MODEL_BYTES } from "./upload";

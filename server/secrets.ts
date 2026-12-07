@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { defineSecret } from "@brickkit/effect";
+import { defineSecret } from "@brickkit/core";
 
 export const DATABASE_URL = defineSecret("DATABASE_URL");
 export const AUTH_SECRET = defineSecret("AUTH_SECRET");
