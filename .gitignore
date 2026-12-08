@@ -47,3 +47,8 @@ out.txt
 instruction.md
 .vercel
 .env*.local
+.gravitas/
+.output/
+.tanstack/
+.nitro/
+.brick/
