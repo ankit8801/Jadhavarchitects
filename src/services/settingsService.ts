@@ -4,6 +4,33 @@ const GLOBAL_SETTINGS_KEY = "global";
 
 export async function getSettings(): Promise<Record<string, any>> {
   try {
+    // 1. Try dedicated enriched endpoint first (includes signed URLs for B2 image keys)
+    const res = await fetch("/api/portfolio/settings", {
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        return {
+          ...data,
+          // Map signed URL variants to primary field names if available
+          aboutPortrait: data.aboutPortraitSignedUrl || data.aboutPortrait,
+          aboutPhilosophy: data.aboutPhilosophySignedUrl || data.aboutPhilosophy,
+          aboutResilience: data.aboutResilienceSignedUrl || data.aboutResilience,
+          servicesModel: data.servicesModelSignedUrl || data.servicesModel,
+          homeHero: data.homeHeroSignedUrl || data.homeHero,
+          homeFeaturedImage: data.homeFeaturedImageSignedUrl || data.homeFeaturedImage,
+          homeIntroImage: data.homeIntroImageSignedUrl || data.homeIntroImage,
+        };
+      }
+    }
+  } catch {
+    // Fall back to CMS CRUD
+  }
+
+  try {
     const row = await api.cms.settings.get({ id: GLOBAL_SETTINGS_KEY });
     if (row && row.value && typeof row.value === "object") {
       return row.value as Record<string, any>;
