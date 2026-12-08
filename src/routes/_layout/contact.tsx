@@ -1,8 +1,10 @@
+import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { submitContactForm } from '../services/contactService'
-import Dropdown from '../components/ui/dropdown-01'
+import { submitContactForm } from '@/services/contactService'
+import Dropdown from '@/components/ui/dropdown-01'
 
 const projectOptions = [
   { value: 'Residential', label: 'Residential', description: 'Private homes & villas' },
@@ -21,12 +23,12 @@ const contactInfo = [
   { icon: 'call', label: 'Direct', detail: '+91 88886 28477' },
 ]
 
-export default function Contact() {
-  const customEase = [0.16, 1, 0.3, 1]
+function Contact() {
+  const customEase = [0.16, 1, 0.3, 1] as const
   const [formData, setFormData] = useState({ name: '', email: '', project: 'Residential', message: '' })
   const [status, setStatus] = useState({ state: 'idle', message: '' })
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setStatus({ state: 'submitting', message: '' })
     
@@ -39,7 +41,7 @@ export default function Contact() {
     }
   }
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({ ...prev, [e.target.id]: e.target.value }))
   }
 
@@ -141,11 +143,10 @@ export default function Contact() {
             </div>
 
             <Dropdown
-              id="project"
               label="Project Type"
               options={projectOptions}
               value={formData.project}
-              onChange={(value) => setFormData(prev => ({ ...prev, project: value }))}
+              onChange={(value: string) => setFormData(prev => ({ ...prev, project: value }))}
               disabled={status.state === 'submitting'}
             />
 
@@ -188,3 +189,5 @@ export default function Contact() {
     </main>
   )
 }
+
+export const Route = createFileRoute('/_layout/contact')({ component: Contact })

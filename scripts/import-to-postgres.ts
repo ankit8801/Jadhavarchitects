@@ -1,11 +1,11 @@
-import { database } from "../server/db";
+import { getPromiseDb } from "../server/db";
 import * as schema from "../server/schema";
 import { projects as fallbackProjects } from "../src/data/projects";
 
 async function runImport() {
   console.log("=== JADHAV ARCHITECTS POSTGRESQL SEED / IMPORT SCRIPT ===");
   console.log("Target: Neon PostgreSQL Development Database (neondb)");
-  const db = database.getDb();
+  const db = getPromiseDb();
 
   // 1. Seed / Import Settings
   console.log("\n[1/3] Seeding Global Settings...");

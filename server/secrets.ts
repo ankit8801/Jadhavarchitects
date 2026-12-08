@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { defineSecret } from "@brickkit/core";
 
 export const DATABASE_URL = defineSecret("DATABASE_URL");

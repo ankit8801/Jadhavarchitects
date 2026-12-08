@@ -1,4 +1,4 @@
-import { database } from "../server/db";
+import { getPromiseDb } from "../server/db";
 import { user, account } from "../server/auth-schema";
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
@@ -21,7 +21,7 @@ async function main() {
   console.log(`[Admin Provisioning] Initializing trusted admin account: ${email}`);
 
   try {
-    const db = database.getDb();
+    const db = getPromiseDb();
 
     // Check if account already exists
     const [existing] = await db.select().from(user).where(eq(user.email, email));

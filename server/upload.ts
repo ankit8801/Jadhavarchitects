@@ -1,5 +1,8 @@
 import { assertAdmin } from "./auth";
-import { getStorageClient } from "./storage";
+import { putObject } from "./storage";
+
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_MODEL_BYTES = 35 * 1024 * 1024;
 
 export async function handleImageUpload(request: Request): Promise<Response> {
   try {
@@ -22,7 +25,6 @@ export async function handleImageUpload(request: Request): Promise<Response> {
     }
 
     // 10MB limit for web images
-    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     if (file.size > MAX_IMAGE_BYTES) {
       return Response.json(
         { error: "Image exceeds maximum allowed size of 10MB" },
@@ -41,10 +43,7 @@ export async function handleImageUpload(request: Request): Promise<Response> {
     const ext = file.type === "image/webp" ? "webp" : file.type === "image/png" ? "png" : "jpg";
     const objectKey = `${folder}/${crypto.randomUUID()}.${ext}`;
 
-    const s3 = getStorageClient();
-    const bytes = await file.arrayBuffer();
-    const s3file = s3.file(objectKey);
-    await s3file.write(bytes, { type: file.type });
+    await putObject(objectKey, await file.arrayBuffer(), file.type);
 
     // Bucket is PRIVATE. S3_PUBLIC_URL should point to a CDN, Backblaze Friendly URL,
     // or signed-URL proxy. If not configured, return only the object key for now.
@@ -79,7 +78,6 @@ export async function handleModelUpload(request: Request): Promise<Response> {
     }
 
     // 35MB ceiling for optimized 3D web models
-    const MAX_MODEL_BYTES = 35 * 1024 * 1024;
     if (file.size > MAX_MODEL_BYTES) {
       return Response.json(
         {
@@ -101,9 +99,7 @@ export async function handleModelUpload(request: Request): Promise<Response> {
     }
 
     const objectKey = `models/${crypto.randomUUID()}.glb`;
-    const s3 = getStorageClient();
-    const s3file = s3.file(objectKey);
-    await s3file.write(bytes, { type: "model/gltf-binary" });
+    await putObject(objectKey, bytes, "model/gltf-binary");
 
     // Bucket is PRIVATE. S3_PUBLIC_URL should point to a CDN, Backblaze Friendly URL,
     // or signed-URL proxy. If not configured, return only the object key for now.

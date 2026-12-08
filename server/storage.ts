@@ -1,18 +1,27 @@
-import { S3Client } from "bun";
+import { AwsClient } from "aws4fetch";
 
-let cachedClient: S3Client | null = null;
+interface StorageConfig {
+  client: AwsClient;
+  endpoint: string;
+  bucket: string;
+}
+
+let cached: StorageConfig | null = null;
+
+const unquote = (value: string | undefined) => (value || "").replace(/^["']|["']$/g, "").trim();
 
 /**
- * Returns a singleton configured Bun S3Client pointing to Backblaze B2.
+ * Returns a singleton S3 client pointing to Backblaze B2. It signs with aws4fetch (plain fetch),
+ * so it runs on Node and Bun alike, unlike Bun's own S3Client.
  */
-export function getStorageClient(): S3Client {
-  if (cachedClient) return cachedClient;
+export function getStorageClient(): StorageConfig {
+  if (cached) return cached;
 
-  const endpoint = (process.env.S3_ENDPOINT || "").replace(/^["']|["']$/g, "").trim();
-  const region = (process.env.S3_REGION || "").replace(/^["']|["']$/g, "").trim();
-  const accessKeyId = (process.env.S3_ACCESS_KEY_ID || "").replace(/^["']|["']$/g, "").trim();
-  const secretAccessKey = (process.env.S3_SECRET_ACCESS_KEY || "").replace(/^["']|["']$/g, "").trim();
-  const bucket = (process.env.S3_BUCKET_NAME || "").replace(/^["']|["']$/g, "").trim();
+  const endpoint = unquote(process.env.S3_ENDPOINT).replace(/\/+$/, "");
+  const region = unquote(process.env.S3_REGION);
+  const accessKeyId = unquote(process.env.S3_ACCESS_KEY_ID);
+  const secretAccessKey = unquote(process.env.S3_SECRET_ACCESS_KEY);
+  const bucket = unquote(process.env.S3_BUCKET_NAME);
 
   if (!endpoint || !region || !accessKeyId || !secretAccessKey || !bucket) {
     throw new Error(
@@ -20,15 +29,25 @@ export function getStorageClient(): S3Client {
     );
   }
 
-  cachedClient = new S3Client({
-    accessKeyId,
-    secretAccessKey,
-    bucket,
+  cached = {
+    client: new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region }),
     endpoint,
-    region,
-  });
+    bucket,
+  };
+  return cached;
+}
 
-  return cachedClient;
+const objectUrl = (config: StorageConfig, key: string) => `${config.endpoint}/${config.bucket}/${key}`;
+
+/** Writes one object to the private bucket. */
+export async function putObject(key: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
+  const config = getStorageClient();
+  const res = await config.client.fetch(objectUrl(config, key), {
+    method: "PUT",
+    body: bytes,
+    headers: { "content-type": contentType },
+  });
+  if (!res.ok) throw new Error(`Object upload failed with HTTP ${res.status}`);
 }
 
 /**
@@ -61,7 +80,7 @@ export function isValidStorageKey(key: unknown): key is string {
  * @param key Object key or existing URL string
  * @param expiresIn TTL in seconds (default 3600)
  */
-export function getSignedAssetUrl(key: unknown, expiresIn: number = 3600): string | null {
+export async function getSignedAssetUrl(key: unknown, expiresIn: number = 3600): Promise<string | null> {
   if (!key || typeof key !== "string") return null;
   const trimmed = key.trim();
 
@@ -76,13 +95,11 @@ export function getSignedAssetUrl(key: unknown, expiresIn: number = 3600): strin
   }
 
   try {
-    const s3 = getStorageClient();
-    const fileRef = s3.file(trimmed);
-    const presigned = fileRef.presign({
-      expiresIn,
-      method: "GET",
-    });
-    return presigned;
+    const config = getStorageClient();
+    const url = new URL(objectUrl(config, trimmed));
+    url.searchParams.set("X-Amz-Expires", String(expiresIn));
+    const signed = await config.client.sign(url.toString(), { method: "GET", aws: { signQuery: true } });
+    return signed.url;
   } catch (err) {
     console.warn(`[StorageSigner] Failed to sign key "${trimmed}":`, err);
     return null;
@@ -93,31 +110,35 @@ export function getSignedAssetUrl(key: unknown, expiresIn: number = 3600): strin
  * Enriches a single project record by calculating pre-signed GET URLs
  * for mainImage, each item in images[], and modelUrl while preserving original keys.
  */
-export function enrichProjectWithSignedUrls<T extends Record<string, any>>(project: T): T {
+export async function enrichProjectWithSignedUrls<T extends Record<string, any>>(project: T): Promise<T> {
   if (!project) return project;
 
-  const mainImageUrl = getSignedAssetUrl(project.mainImage);
-  const modelSignedUrl = getSignedAssetUrl(project.modelUrl);
+  const [mainImageUrl, modelSignedUrl] = await Promise.all([
+    getSignedAssetUrl(project.mainImage),
+    getSignedAssetUrl(project.modelUrl),
+  ]);
 
   let enrichedImages = project.images;
   if (Array.isArray(project.images)) {
-    enrichedImages = project.images.map((img: any) => {
-      if (typeof img === "string") {
-        return {
-          key: img,
-          url: getSignedAssetUrl(img) || img,
-        };
-      }
-      if (img && typeof img === "object") {
-        const rawUrl = img.key || img.url;
-        return {
-          ...img,
-          key: img.key || img.url,
-          url: getSignedAssetUrl(rawUrl) || rawUrl,
-        };
-      }
-      return img;
-    });
+    enrichedImages = await Promise.all(
+      project.images.map(async (img: any) => {
+        if (typeof img === "string") {
+          return {
+            key: img,
+            url: (await getSignedAssetUrl(img)) || img,
+          };
+        }
+        if (img && typeof img === "object") {
+          const rawUrl = img.key || img.url;
+          return {
+            ...img,
+            key: img.key || img.url,
+            url: (await getSignedAssetUrl(rawUrl)) || rawUrl,
+          };
+        }
+        return img;
+      }),
+    );
   }
 
   return {
@@ -135,7 +156,7 @@ export function enrichProjectWithSignedUrls<T extends Record<string, any>>(proje
 /**
  * Enriches a settings value map by signing image keys (e.g. aboutPortrait, servicesModel).
  */
-export function enrichSettingsWithSignedUrls<T extends Record<string, any>>(settingsObj: T): T {
+export async function enrichSettingsWithSignedUrls<T extends Record<string, any>>(settingsObj: T): Promise<T> {
   if (!settingsObj || typeof settingsObj !== "object") return settingsObj;
 
   const result: Record<string, any> = { ...settingsObj };
@@ -150,11 +171,13 @@ export function enrichSettingsWithSignedUrls<T extends Record<string, any>>(sett
     "homeFeaturedImage",
     "homeIntroImage",
   ];
-  for (const k of imageKeys) {
-    if (result[k] && typeof result[k] === "string") {
-      result[`${k}SignedUrl`] = getSignedAssetUrl(result[k]) || result[k];
-    }
-  }
+  await Promise.all(
+    imageKeys.map(async (k) => {
+      if (result[k] && typeof result[k] === "string") {
+        result[`${k}SignedUrl`] = (await getSignedAssetUrl(result[k])) || result[k];
+      }
+    }),
+  );
 
   return result as T;
 }

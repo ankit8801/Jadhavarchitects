@@ -96,31 +96,33 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
           materials: initialData.materials || '',
         });
 
-        const initialFeatured = initialData.images?.[0] || initialData.mainImage;
+        const initialFeatured = initialData.images?.[0] || initialData.mainImageUrl || initialData.mainImage;
         if (initialFeatured) {
-          const featUrl = typeof initialFeatured === 'string' ? initialFeatured : initialFeatured.url;
+          const preview = initialData.mainImageUrl || (typeof initialFeatured === 'object' && initialFeatured?.url ? initialFeatured.url : initialFeatured);
+          const persistentKey = initialData.mainImage || (typeof initialFeatured === 'object' && initialFeatured?.key ? initialFeatured.key : initialFeatured);
           setFeaturedImage({
             blob: null,
-            previewUrl: featUrl,
+            previewUrl: preview,
             name: 'Featured',
             isCropped: true,
-            existingUrl: featUrl
+            existingUrl: persistentKey
           });
         } else {
           setFeaturedImage(null);
         }
 
         const initialAddons = (initialData.images?.slice(1) || []).map((img, idx) => {
-          const url = typeof img === 'string' ? img : img.url;
+          const preview = typeof img === 'string' ? img : (img.url || img.key);
+          const persistentKey = typeof img === 'string' ? img : (img.key || img.url);
           const metaTitle = typeof img === 'string' ? '' : (img.title || '');
           const metaDesc = typeof img === 'string' ? '' : (img.description || img.desc || '');
           return {
             id: `existing_${idx}_${Date.now()}`,
             blob: null,
-            previewUrl: url,
+            previewUrl: preview,
             name: `Asset ${idx + 1}`,
             isCropped: true,
-            existingUrl: url,
+            existingUrl: persistentKey,
             title: metaTitle,
             desc: metaDesc
           };
@@ -598,7 +600,9 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
           maxWidth: 1920,
           preserveDimensions: !featuredImage.isCropped
         });
-        featuredUrl = await uploadFile(processedBlob, `projects/main_${Date.now()}.webp`);
+        const featResult = await uploadFile(processedBlob, `projects/main_${Date.now()}.webp`);
+        // Always save persistent storage key to PostgreSQL
+        featuredUrl = featResult.key;
         await recordImageFingerprint(featuredImage.name || "featured", featuredUrl);
 
         if (!featuredUrl) {
@@ -618,7 +622,9 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
             maxWidth: 1600,
             preserveDimensions: !item.isCropped
           });
-          itemUrl = await uploadFile(processedBlob, `projects/gallery_${Date.now()}_${i}.webp`);
+          const galleryResult = await uploadFile(processedBlob, `projects/gallery_${Date.now()}_${i}.webp`);
+          // Always save persistent storage key to PostgreSQL
+          itemUrl = galleryResult.key;
           await recordImageFingerprint(item.name || `gallery_${i}`, itemUrl);
 
           if (!itemUrl) {
@@ -1030,9 +1036,10 @@ export default function ProjectModal({ isOpen, onClose, onSuccess, initialData }
                         const file = e.target.files?.[0];
                         if (!file) return;
                         try {
-                          setStatus({ state: 'uploading', message: 'Uploading 3D model to Cloudflare storage...' });
+                          setStatus({ state: 'uploading', message: 'Uploading 3D model to B2 storage...' });
                           const res = await upload3DModel(file);
-                          setFormData(prev => ({ ...prev, modelUrl: res.url }));
+                          // Always save persistent storage key to PostgreSQL
+                          setFormData(prev => ({ ...prev, modelUrl: res.key }));
                           setStatus({ state: 'idle', message: '' });
                         } catch (err) {
                           alert('3D Model upload failed: ' + (err?.message || 'Unknown error'));

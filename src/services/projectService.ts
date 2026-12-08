@@ -13,10 +13,12 @@ export interface ProjectData {
   completion?: string | null;
   materials?: string | null;
   mainImage?: string | null;
+  mainImageUrl?: string | null; // Ephemeral signed GET URL for frontend rendering
   image?: string | null;
   images?: any[];
   splineUrl?: string | null;
   modelUrl?: string | null;
+  modelSignedUrl?: string | null; // Ephemeral signed GET URL for 3D viewer
   modelPosterUrl?: string | null;
   offset?: boolean;
   createdAt?: string;
@@ -32,22 +34,44 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export async function fetchProjects(): Promise<ProjectData[]> {
+// Rows from the API and the bundled fallback always carry an id.
+export type ProjectRecord = ProjectData & { id: string };
+
+export async function fetchProjects(): Promise<ProjectRecord[]> {
   try {
-    const res = await api.cms.projects.list({
+    // 1. Try dedicated enriched endpoint first (includes server-signed B2 asset URLs)
+    const res = await fetch("/api/portfolio/projects", {
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const items = data?.items || [];
+      if (items.length > 0) {
+        return items.map((p: any) => ({
+          ...p,
+          images: Array.isArray(p.images) ? p.images : [],
+          description: p.philosophy,
+          // Use mainImageUrl (pre-signed URL) if available, falling back to mainImage
+          image: p.mainImageUrl || p.mainImage || (Array.isArray(p.images) && p.images[0] ? (typeof p.images[0] === 'string' ? p.images[0] : p.images[0].url) : null),
+        }));
+      }
+    }
+
+    // 2. Fallback to standard CMS CRUD query if custom endpoint not responding
+    const crudRes = await api.cms.projects.list({
       orderBy: [{ field: "createdAt", direction: "desc" }],
     });
 
-    const items = res?.items || [];
+    const items = crudRes?.items || [];
     if (items.length === 0) {
-      // Return curated architectural portfolio as fallback when DB has no custom pieces
       return fallbackProjects as any;
     }
 
     return items.map((p) => ({
       ...p,
       images: Array.isArray(p.images) ? p.images : [],
-      // Normalize legacy field variations
       description: p.philosophy,
       image: p.mainImage || (Array.isArray(p.images) && p.images[0] ? (typeof p.images[0] === 'string' ? p.images[0] : p.images[0].url) : null),
     }));
@@ -59,6 +83,25 @@ export async function fetchProjects(): Promise<ProjectData[]> {
 
 export async function getProjectById(id: string): Promise<ProjectData | null> {
   try {
+    // 1. Try dedicated enriched endpoint first (returns signed URLs for mainImage, images, modelUrl)
+    const res = await fetch(`/api/portfolio/projects/${encodeURIComponent(id)}`, {
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    });
+
+    if (res.ok) {
+      const project = await res.json();
+      if (project && project.id) {
+        return {
+          ...project,
+          images: Array.isArray(project.images) ? project.images : [],
+          description: project.philosophy,
+          image: project.mainImageUrl || project.mainImage || (Array.isArray(project.images) && project.images[0] ? (typeof project.images[0] === 'string' ? project.images[0] : project.images[0].url) : null),
+        };
+      }
+    }
+
+    // 2. Fallback to standard CMS CRUD query
     const project = await api.cms.projects.get({ id });
     if (project) {
       return {

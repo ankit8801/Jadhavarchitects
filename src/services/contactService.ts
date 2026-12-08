@@ -11,6 +11,8 @@ export interface ContactData {
   updatedAt?: string;
 }
 
+export type ContactRecord = ContactData & { id: string };
+
 export async function submitContactForm(data: {
   name: string;
   email: string;
@@ -40,7 +42,7 @@ export async function submitContactForm(data: {
   return { success: true, id: created.id };
 }
 
-export async function fetchContacts(): Promise<ContactData[]> {
+export async function fetchContacts(): Promise<ContactRecord[]> {
   try {
     const res = await api.cms.contacts.list({
       orderBy: [{ field: "createdAt", direction: "desc" }],

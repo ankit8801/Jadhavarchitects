@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from '@tanstack/react-router'
+import { createFileRoute, useParams, Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
-import { getProjectById } from '../services/projectService'
-import InteractiveBentoGallery from '../components/blocks/interactive-bento-gallery'
-import Model3DViewer from '../components/Model3DViewer'
+import { getProjectById, fetchProjects, type ProjectData } from '@/services/projectService'
+import InteractiveBentoGallery from '@/components/blocks/interactive-bento-gallery'
+import Model3DViewer from '@/components/Model3DViewer'
 
 const GALLERY_SPANS = [
   "md:col-span-1 md:row-span-3 sm:col-span-1 sm:row-span-2",
@@ -15,28 +15,50 @@ const GALLERY_SPANS = [
   "md:col-span-2 md:row-span-2 sm:col-span-1 sm:row-span-2",
 ];
 
-export default function ProjectDetails() {
-  const { id } = useParams({ strict: false })
-  const customEase = [0.16, 1, 0.3, 1]
-  const [project, setProject] = useState(null)
+// `image` is always filled in below, so it is a plain string here.
+type ProjectDetail = ProjectData & { image: string }
+
+function ProjectDetails() {
+  const { id } = useParams({ from: '/_layout/gallery/$id' })
+  const customEase = [0.16, 1, 0.3, 1] as const
+  const [project, setProject] = useState<ProjectDetail | null>(null)
+  const [nextProject, setNextProject] = useState<ProjectData | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Smooth scroll to top when navigating between projects
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+
     const loadProject = async () => {
       try {
-        const data = await getProjectById(id)
+        const [data, allProjects] = await Promise.all([
+          getProjectById(id),
+          fetchProjects()
+        ])
+
         if (data) {
           // Add default aesthetic properties if missing from barebones Firestore entries
           setProject({
             ...data,
             subtitle: data.subtitle || 'Architectural Study',
-            image: data.mainImage || data.images?.[0]?.url || data.images?.[0] || '',
+            image: data.mainImageUrl || data.mainImage || data.images?.[0]?.url || data.images?.[0] || '',
             location: data.location || 'Undisclosed Sector',
             scale: data.scale || 'Undisclosed Area',
             completion: data.completion || 'In Progress',
             materials: data.materials || 'Concrete, Obsidian, Glass',
             philosophy: data.philosophy || data.description || 'No philosophy provided.'
           })
+
+          // Calculate next project in sequential rotation
+          if (Array.isArray(allProjects) && allProjects.length > 0) {
+            const currentIndex = allProjects.findIndex(p => p.id === id)
+            if (currentIndex !== -1) {
+              const nextIndex = (currentIndex + 1) % allProjects.length
+              setNextProject(allProjects[nextIndex])
+            } else {
+              setNextProject(allProjects[0])
+            }
+          }
         }
       } catch (err) {
         console.error("Failed to fetch project details", err)
@@ -196,12 +218,12 @@ export default function ProjectDetails() {
       </section>
 
       {/* 3D Model Section: Native GLB Model with Google <model-viewer> or Legacy Spline Fallback */}
-      {project.modelUrl ? (
+      {project.modelSignedUrl || project.modelUrl ? (
         <section className="py-24 px-6 md:px-16 bg-section-tone">
           <div className="max-w-7xl mx-auto">
             <Model3DViewer
-              modelUrl={project.modelUrl}
-              posterUrl={project.modelPosterUrl || project.mainImage || (project.images?.[0]?.url || project.images?.[0])}
+              modelUrl={project.modelSignedUrl || project.modelUrl}
+              posterUrl={project.modelPosterUrl || project.mainImageUrl || project.mainImage || (project.images?.[0]?.url || project.images?.[0])}
               alt={`3D Spatial Model for ${project.title}`}
               className="w-full aspect-video md:aspect-[21/9]"
             />
@@ -261,15 +283,43 @@ export default function ProjectDetails() {
       )}
 
       {/* Next Project CTA */}
-      <section className="py-32 px-6 md:px-16 text-center bg-background">
-        <h2 className="font-headline font-extrabold text-[8vw] md:text-[5vw] uppercase tracking-tighter mb-12 text-primary-text">NEXT PROJECT</h2>
-        <Link to="/gallery" className="group relative inline-block" aria-label="Return to gallery to view other projects">
-          <span className="font-headline text-2xl md:text-4xl text-primary-text/40 group-hover:text-accent transition-colors duration-500 uppercase italic">
-            View All Projects
-          </span>
-          <div className="absolute -bottom-2 left-0 w-0 h-px bg-accent transition-all duration-700 group-hover:w-full" aria-hidden="true" />
-        </Link>
+      <section className="py-32 px-6 md:px-16 text-center bg-background border-t border-white/5">
+        <span className="font-label text-[10px] tracking-[0.3em] uppercase text-accent mb-4 block">
+          Continue Exploring
+        </span>
+        {nextProject?.id ? (
+          <Link
+            to="/gallery/$id"
+            params={{ id: nextProject.id }}
+            className="group inline-flex flex-col items-center gap-4 cursor-pointer"
+            aria-label={`Navigate to next project: ${nextProject.title}`}
+          >
+            <h2 className="font-headline font-extrabold text-[8vw] md:text-[5vw] uppercase tracking-tighter text-primary-text group-hover:text-accent transition-colors duration-500">
+              {nextProject.title}
+            </h2>
+            <span className="font-headline text-lg md:text-2xl text-primary-text/40 group-hover:text-primary-text transition-colors duration-500 uppercase italic">
+              Next Project &rarr;
+            </span>
+            <div className="w-0 h-px bg-accent transition-all duration-700 group-hover:w-full" aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link
+            to="/gallery"
+            className="group inline-flex flex-col items-center gap-4 cursor-pointer"
+            aria-label="Return to gallery to view other projects"
+          >
+            <h2 className="font-headline font-extrabold text-[8vw] md:text-[5vw] uppercase tracking-tighter text-primary-text group-hover:text-accent transition-colors duration-500">
+              NEXT PROJECT
+            </h2>
+            <span className="font-headline text-lg md:text-2xl text-primary-text/40 group-hover:text-primary-text transition-colors duration-500 uppercase italic">
+              View All Projects &rarr;
+            </span>
+            <div className="w-0 h-px bg-accent transition-all duration-700 group-hover:w-full" aria-hidden="true" />
+          </Link>
+        )}
       </section>
     </main>
   )
 }
+
+export const Route = createFileRoute('/_layout/gallery/$id')({ component: ProjectDetails })
